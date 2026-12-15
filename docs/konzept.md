@@ -28,11 +28,14 @@ etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funk
 Bei der Anmeldung gibt man nur zwei Dinge an:
 
 1. **Einen Namen.**
-2. **Einen lustigen Fakt** über sich, ausgewählt per Slider oder aus einer kleinen Auswahl, z. B.:
-   - „Mein Weihnachtstyp“: Plätzchen-Junkie, Last-Minute-Shopper oder Grinch im Herzen
-   - ein Slider von „Weihnachtsmuffel“ bis „Ich trage schon seit Oktober Rentierpulli“
+2. **Ein oder zwei lustige Fakten** über sich. Sie stehen als **Chips** zur Auswahl, und man
+   tippt die passenden an.
 
-Der Fakt steht klein unter dem Namen, in der Lobby und auf der Rangliste.
+Die gewählten Fakten stehen als kleine Chips unter dem Namen, in der Lobby und auf der Rangliste.
+
+**Vorschlag für die Fakten, noch nicht entschieden:** Plätzchen-Junkie, Last-Minute-Shopper,
+Grinch im Herzen, Rentierpulli seit Oktober, Weihnachtsmuffel, Glühwein-Kenner, Verpackungskünstler,
+Lametta-Liebhaber, Schrottwichtel-Champion, Weihnachtsfilm-Dauergucker.
 
 **Die Wichtelfigur wird automatisch generiert**, man sucht sie sich also nicht selbst aus. Dafür
 wird die Figur aus Bausteinen zusammengesetzt, z. B. Mütze, Gesicht und Farbe.
@@ -169,6 +172,7 @@ detailreicher als der Rest der Oberfläche, also keine bloßen geometrischen Sym
 - **Stille Post mit Bildern.** Es soll kein zweites Zeichenspiel geben.
 - **Feste Abfolge aller drei Minispiele.** Stattdessen wählt der Spielleiter pro Spiel eines aus.
 - **Verspielter Cartoon-Look und Retro- oder Pixel-Stil.** Stattdessen minimalistisch und elegant.
+- **Slider für den lustigen Fakt.** Stattdessen Auswahl über Chips.
 
 ## Technik
 
@@ -211,5 +215,4 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 
 ## Offene Fragen
 
-- Lustiger Fakt bei der Anmeldung: Slider oder Auswahl, und mit welchen Fragen?
 - Wie genau sehen die Wichtel aus?
