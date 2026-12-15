@@ -25,7 +25,9 @@ etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funk
 
 ### Anmeldung und Wichtelfigur
 
-Jeder meldet sich an und spielt mit einer eigenen Wichtelfigur (Details siehe offene Fragen).
+Jeder meldet sich an. Dabei wird **die Wichtelfigur automatisch generiert**, man sucht sie sich
+also nicht selbst aus. Dafür wird die Figur aus Bausteinen zusammengesetzt, z. B. Mütze, Gesicht
+und Farbe.
 
 ### Lobby
 
@@ -198,7 +200,7 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 
 ## Offene Fragen
 
-- Wie läuft die Anmeldung ab, und sucht man sich die Wichtelfigur selbst aus?
+- Was gibt man bei der Anmeldung an, z. B. nur einen Namen?
 - Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
   Ziel, oder entscheidet nur die Reihenfolge?
 - Welche Akzentfarbe: Gold oder ein gedecktes Weinrot?
