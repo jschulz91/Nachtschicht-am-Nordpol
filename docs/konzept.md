@@ -15,7 +15,7 @@ etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funk
 |-------------|------------------------------------------------------------------------------------------------|
 | Wichtel     | Ein Spieler mit seiner Spielfigur                                                              |
 | Spielleiter | Der Wichtel, der ein Spiel eröffnet                                                            |
-| Spiel       | Eine Partie eines der Minispiele mit bis zu 8 Wichteln                                         |
+| Spiel       | Eine Partie eines der Minispiele mit 2 bis 8 Wichteln                                          |
 | Runde       | Bei Zeichnen und Raten: jeder hat einmal gezeichnet. Bei den anderen Spielen: ein Durchgang    |
 | Zug         | Nur bei Zeichnen und Raten: eine einzelne Zeichnung eines Wichtels                             |
 | Punkte      | Zählen innerhalb eines Spiels und entscheiden über die Platzierung                             |
@@ -34,7 +34,8 @@ Jeder meldet sich an und spielt mit einer eigenen Wichtelfigur (Details siehe of
 3. Der Spielleiter legt die Anzahl der Runden fest: **1 bis 5**.
 4. Der Spielleiter sieht laufend, welche Wichtel schon beigetreten sind. In ein Spiel passen
    **höchstens 8 Wichtel**. Wer nicht mehr reinpasst, eröffnet einfach ein eigenes Spiel.
-5. Der Spielleiter drückt auf **Start**. Auf allen Handys läuft ein **Countdown von 5 Sekunden**, dann geht es los.
+5. Sobald **mindestens 2 Wichtel** dabei sind, kann der Spielleiter auf **Start** drücken. Auf allen
+   Handys läuft ein **Countdown von 5 Sekunden**, dann geht es los.
 
 ### Wertung und Rangliste
 
@@ -164,7 +165,6 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 
 ## Offene Fragen
 
-- Ab wie vielen Wichteln darf der Spielleiter starten?
 - Wie läuft die Anmeldung ab, und sucht man sich die Wichtelfigur selbst aus?
 - Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
   Ziel, oder entscheidet nur die Reihenfolge?
