@@ -27,7 +27,7 @@ const TREFFER_TIEFE = 0.55;
 const TREFFER_HINDERNIS = 0.5;
 const TREFFER_PAECKCHEN = 0.62;
 const SCHRITT = 1 / 120;
-const SENDE_MS = 2000; // so oft schickt jedes Handy seinen Stand an die anderen
+const SENDE_MS = 3000; // so oft schickt jedes Handy seinen Stand an die anderen
 const TAKT_MS = 250; // so oft wird die Simulation auch ohne Bild nachgeholt
 
 // Eine Zeit, die schlechter ist als jede mögliche. Daraus werden die Punkte für die Reihenfolge.
@@ -657,7 +657,7 @@ export default {
       if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); wechsle(1); }
     }
 
-    // Fortschritt an die anderen schicken und ihren empfangen: alle zwei Sekunden und sofort im Ziel.
+    // Fortschritt an die anderen schicken und ihren empfangen: alle drei Sekunden und sofort im Ziel.
     // Mehr braucht die Leiste oben nicht, dazwischen wird mit dem Tempo hochgerechnet.
     let letztesSenden = 0;
     function senden() {
@@ -704,7 +704,7 @@ export default {
       if (a.profil.id === ich.id) return { s, imZiel: zielZeit != null, zeit: zielZeit == null ? null : zielZeit * 1000 };
       let geschaetzt = a.s;
       if (a.imZiel) geschaetzt = Math.max(a.s, ZIEL);
-      else if (a.empfangen) geschaetzt = Math.min(ZIEL - 0.5, a.s + a.v * Math.min(3, (Date.now() - a.empfangen) / 1000));
+      else if (a.empfangen) geschaetzt = Math.min(ZIEL - 0.5, a.s + a.v * Math.min(4, (Date.now() - a.empfangen) / 1000));
       a.anzeige += (geschaetzt - a.anzeige) * 0.15;
       return { s: a.anzeige, imZiel: a.imZiel, zeit: a.zeit };
     }
