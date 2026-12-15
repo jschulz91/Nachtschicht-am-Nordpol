@@ -152,8 +152,9 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
 - Die Strecke ist immer machbar: Nie sind alle drei Spuren zu, und zwischen zwei Reihen bleibt Zeit,
   auch zwei Spuren weit zu wechseln.
 - Spurwechsel per Wischen, zusätzlich per Tippen auf die linke oder rechte Hälfte.
-- Oben zeigt eine Leiste mit den Wichteln, wo alle gerade sind, dazu der eigene Platz. Die anderen
-  Rentiere laufen durchsichtig auf der Strecke mit.
+- Auf der Strecke ist nur das eigene Rentier zu sehen. Wo die anderen sind, zeigt oben eine Leiste
+  mit den Wichteln, dazu der eigene Platz. Jedes Handy schickt seinen Stand alle zwei Sekunden und
+  sofort im Ziel. Dazwischen rechnet die Leiste mit dem letzten Tempo weiter.
 - Auf dem Rentier reitet der eigene Wichtel, von hinten zu sehen, mit seiner Mütze und seinen Farben.
 - Wer im Ziel ist, sieht weiter zu, bis alle durch sind.
 - Bei mehreren Runden zählt die **Gesamtzeit**. Wer nach 60 Sekunden nicht im Ziel ist, bekommt eine
@@ -234,7 +235,7 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 | Spiel              | Was live übertragen wird                     |
 |--------------------|----------------------------------------------|
 | Zeichnen und Raten | Die Striche des Zeichners, an alle Rater     |
-| Rentierrennen      | Der Fortschritt, ein paar Mal pro Sekunde    |
+| Rentierrennen      | Der Fortschritt, alle zwei Sekunden          |
 | Schneeballjagd     | Nichts, nur das Ergebnis am Ende             |
 
 **Worauf man achten muss**

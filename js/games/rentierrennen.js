@@ -27,7 +27,8 @@ const TREFFER_TIEFE = 0.55;
 const TREFFER_HINDERNIS = 0.5;
 const TREFFER_PAECKCHEN = 0.62;
 const SCHRITT = 1 / 120;
-const SENDE_MS = 300;
+const SENDE_MS = 2000; // so oft schickt jedes Handy seinen Stand an die anderen
+const TAKT_MS = 250; // so oft wird die Simulation auch ohne Bild nachgeholt
 
 // Eine Zeit, die schlechter ist als jede mögliche. Daraus werden die Punkte für die Reihenfolge.
 const MAX_WERT_S = LIMIT_S + ZIEL / TEMPO;
@@ -590,9 +591,9 @@ export default {
     for (const sp of spieler.length ? spieler : [ich]) {
       const bild = new Image();
       bild.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wichtelSvg(aussehenAusStartwert(sp.seed), { groesse: 48, titel: sp.name }))}`;
-      alle.set(sp.id, { profil: sp, reiter: reiterAus(sp), bild, s: 0, x: 0, spur: 0, v: 0, imZiel: false, zeit: null, empfangen: 0 });
+      alle.set(sp.id, { profil: sp, reiter: reiterAus(sp), bild, s: 0, v: 0, anzeige: 0, imZiel: false, zeit: null, empfangen: 0 });
     }
-    if (!alle.has(ich.id)) alle.set(ich.id, { profil: ich, reiter: reiterAus(ich), bild: null, s: 0, x: 0, spur: 0, v: 0, imZiel: false, zeit: null, empfangen: 0 });
+    if (!alle.has(ich.id)) alle.set(ich.id, { profil: ich, reiter: reiterAus(ich), bild: null, s: 0, v: 0, anzeige: 0, imZiel: false, zeit: null, empfangen: 0 });
     const meinReiter = alle.get(ich.id).reiter;
 
     // Was gerade gezeichnet wird: eine Kopie des Simulationsstands, einmal pro Bild aktualisiert.
@@ -656,7 +657,8 @@ export default {
       if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); wechsle(1); }
     }
 
-    // Fortschritt an die anderen schicken und ihren empfangen.
+    // Fortschritt an die anderen schicken und ihren empfangen: alle zwei Sekunden und sofort im Ziel.
+    // Mehr braucht die Leiste oben nicht, dazwischen wird mit dem Tempo hochgerechnet.
     let letztesSenden = 0;
     function senden() {
       letztesSenden = Date.now();
@@ -664,7 +666,7 @@ export default {
         spielerId: ich.id,
         runde,
         s: rennen.s,
-        spur: rennen.spur,
+        v: rennen.v,
         imZiel: rennen.zielZeit != null,
         zeit: rennen.zielZeit == null ? null : Math.round(rennen.zielZeit * 1000),
       });
@@ -675,20 +677,18 @@ export default {
       if (!d || d.runde !== runde || d.spielerId === ich.id) return;
       const a = alle.get(d.spielerId);
       if (!a) return;
-      const jetzt = Date.now();
-      if (a.empfangen && d.s > a.s) a.v = Math.min(SCHUB_TEMPO, ((d.s - a.s) * 1000) / Math.max(1, jetzt - a.empfangen));
       a.s = d.s;
-      a.spur = d.spur;
+      a.v = Math.max(0, Math.min(SCHUB_TEMPO, Number(d.v) || 0));
       a.imZiel = d.imZiel;
       a.zeit = d.zeit;
-      a.empfangen = jetzt;
+      a.empfangen = Date.now();
     });
     const takt = setInterval(() => {
       bisJetzt();
       const t = zeit();
       if (t < 0 || t > LIMIT_S + 1) return;
-      if (rennen.zielZeit == null || Date.now() - letztesSenden > 1000) senden();
-    }, SENDE_MS);
+      if (Date.now() - letztesSenden >= SENDE_MS) senden();
+    }, TAKT_MS);
 
     // Gibt das Ergebnis genau einmal ab: im Ziel oder wenn die Zeit um ist.
     function abschliessen() {
@@ -698,14 +698,15 @@ export default {
     }
     const endeTimer = setTimeout(bisJetzt, Math.max(0, startAt + LIMIT_S * 1000 - Date.now()) + 150);
 
-    // Wo die anderen gerade sind, etwas vorausgeschätzt zwischen zwei Nachrichten.
-    // Wird einmal pro Bild aufgerufen.
+    // Wo die anderen gerade sind: letzter Stand plus Tempo mal vergangene Zeit, ins Ziel aber erst
+    // mit ihrer Nachricht. Die Anzeige gleitet dorthin, damit nichts springt. Einmal pro Bild.
     function lageVon(a) {
-      if (a.profil.id === ich.id) return { s, x, imZiel: zielZeit != null, zeit: zielZeit == null ? null : zielZeit * 1000 };
+      if (a.profil.id === ich.id) return { s, imZiel: zielZeit != null, zeit: zielZeit == null ? null : zielZeit * 1000 };
       let geschaetzt = a.s;
-      if (!a.imZiel && a.empfangen) geschaetzt += a.v * Math.min(0.4, (Date.now() - a.empfangen) / 1000);
-      a.x += Math.max(-0.12, Math.min(0.12, a.spur - a.x));
-      return { s: geschaetzt, x: a.x, imZiel: a.imZiel, zeit: a.zeit };
+      if (a.imZiel) geschaetzt = Math.max(a.s, ZIEL);
+      else if (a.empfangen) geschaetzt = Math.min(ZIEL - 0.5, a.s + a.v * Math.min(3, (Date.now() - a.empfangen) / 1000));
+      a.anzeige += (geschaetzt - a.anzeige) * 0.15;
+      return { s: a.anzeige, imZiel: a.imZiel, zeit: a.zeit };
     }
 
     // Alle mit ihrer Lage, die Besten zuerst: erst wer im Ziel ist, nach Zeit, dann nach Strecke.
@@ -822,7 +823,7 @@ export default {
       c.fillRect(0, HORIZONT - 6, B, 40);
     }
 
-    function zeichneWelt(t, camX, liste) {
+    function zeichneWelt(t, camX) {
       const posten = [];
       const bis = s + SICHT;
       for (const o of objekte) {
@@ -837,12 +838,6 @@ export default {
       }
       const dZiel = ZIEL - s;
       if (dZiel > NAH && dZiel < SICHT) posten.push({ d: dZiel, x: 0, ziel: true });
-      for (const lage of liste) {
-        if (lage.a.profil.id === ich.id) continue;
-        const d = lage.s - s;
-        const verdeckt = Math.abs(d) < 1 && Math.abs(lage.x - x) < 0.6; // läge genau auf dem eigenen Rentier
-        if (d > NAH && d < SICHT && lage.s > 0.5 && !verdeckt) posten.push({ d, x: lage.x, geist: lage.a, phase: lage.s * 2.2 });
-      }
       posten.push({ d: 0, x, ich: true });
       posten.sort((p, q) => q.d - p.d);
 
@@ -890,18 +885,6 @@ export default {
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.fillText('ZIEL', pr.x, pr.y - pr.k * 1.64);
-        } else if (p.geist) {
-          c.globalAlpha *= 0.45;
-          zeichneRentier(c, p.geist.reiter, p.phase, 0);
-          c.restore();
-          c.save();
-          if (p.d > 0.5 && p.d < 45) {
-            c.globalAlpha = 0.85 * nebel(p.d);
-            c.fillStyle = WEISS;
-            c.font = '500 12px Outfit, system-ui, sans-serif';
-            c.textAlign = 'center';
-            c.fillText(p.geist.profil.name, pr.x, pr.y - pr.k * 1.6 - 4);
-          }
         } else if (p.ich) {
           if (t < schubBis) {
             const glanz = c.createRadialGradient(0, -0.6, 0, 0, -0.6, 0.85);
@@ -1046,7 +1029,7 @@ export default {
       const camX = x * 0.35;
       const liste = reihenfolge();
       zeichneHintergrund(t, camX);
-      zeichneWelt(t, camX, liste);
+      zeichneWelt(t, camX);
       zeichneSchneefall(Math.max(0, zeit()));
       zeichneSchubLinien(t);
       zeichneAnzeige(Math.max(0, zeit()), liste);
