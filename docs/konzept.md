@@ -152,7 +152,7 @@ Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sic
 
 ## Design
 
-**Richtung:** minimalistisch und elegant.
+**Richtung:** minimalistisch und elegant, mit einer Prise Verspieltheit.
 
 - **Farben:** Nachtblau oder fast Schwarz als Grundton und viel freie Fläche. **Gold** ist die
   Akzentfarbe für Buttons und Highlights. Zwischendurch dürfen auch mal ein gedecktes Weinrot oder
@@ -162,8 +162,28 @@ Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sic
 - **Schnee:** nur ein paar langsam schwebende Punkte im Hintergrund.
 - **Fürs Handy auf einer lauten Feier:** große Buttons, wenig Text, gut lesbare Schrift.
 
-**Die Wichtel** sind der Blickfang. Sie passen zum eleganten Stil, sind aber schicker und
-detailreicher als der Rest der Oberfläche, also keine bloßen geometrischen Symbole.
+**Die Wichtel** sind der Blickfang. Sie passen zum eleganten Stil, sind aber schicker,
+detailreicher und etwas verspielter als der Rest der Oberfläche, also keine bloßen geometrischen
+Symbole.
+
+**Vorschlag für die Wichtel-Bausteine, noch nicht entschieden**
+
+| Baustein     | Varianten                                         |
+|--------------|---------------------------------------------------|
+| Mütze        | Spitz, Geknickt, Kurz                             |
+| Mützenspitze | Ohne, Bommel, Stern, Glöckchen                    |
+| Muster       | Uni, Goldband, Pünktchen                          |
+| Körper       | Kegel, Glocke, Rund                               |
+| Augen        | Punktaugen, Zwinkern, Fröhlich, Brille            |
+| Bart         | Ohne, Schnurrbart, Kurz, Lang                     |
+| Extra        | Ohne, Schal, Stechpalme, Spitzohren               |
+| Farben       | Weinrot, Tannengrün, Gold, Elfenbein, Frostblau für Mütze, Körper und Schal |
+| Haut         | Vier Hauttöne                                     |
+| Bartfarbe    | Schneeweiß, Silbergrau, Kupfer, Kastanie          |
+
+Regeln beim Würfeln: Der Körper hat nie die Farbe der Mütze, der Schal nie die des Körpers.
+Details sind Gold, auf einer goldenen Mütze Elfenbein. Der Zufallswert wird bei der Anmeldung
+gespeichert, damit der Wichtel jedes Mal gleich aussieht.
 
 ## Verworfen
 
@@ -171,7 +191,7 @@ detailreicher als der Rest der Oberfläche, also keine bloßen geometrischen Sym
 - **Schneeballschlacht in Echtzeit** gegeneinander. Ersetzt durch die Grinch-Schneeballjagd.
 - **Stille Post mit Bildern.** Es soll kein zweites Zeichenspiel geben.
 - **Feste Abfolge aller drei Minispiele.** Stattdessen wählt der Spielleiter pro Spiel eines aus.
-- **Verspielter Cartoon-Look und Retro- oder Pixel-Stil.** Stattdessen minimalistisch und elegant.
+- **Retro- oder Pixel-Stil.** Stattdessen minimalistisch und elegant.
 - **Slider für den lustigen Fakt.** Stattdessen Auswahl über Chips.
 
 ## Technik
