@@ -37,8 +37,9 @@ Die gewählten Fakten stehen als kleine Chips unter dem Namen, in der Lobby und 
 Grinch im Herzen, Rentierpulli seit Oktober, Weihnachtsmuffel, Glühwein-Kenner, Verpackungskünstler,
 Lametta-Liebhaber, Schrottwichtel-Champion, Weihnachtsfilm-Dauergucker.
 
-**Die Wichtelfigur wird automatisch generiert**, man sucht sie sich also nicht selbst aus. Dafür
-wird die Figur aus Bausteinen zusammengesetzt, z. B. Mütze, Gesicht und Farbe.
+**Die Wichtelfigur wird automatisch generiert.** Dafür wird die Figur aus Bausteinen
+zusammengesetzt, z. B. Mütze, Gesicht und Farbe. Gefällt sie einem nicht, kann man sie **neu
+würfeln**, bei der Anmeldung und später auf der Startseite. Aussuchen kann man die Bausteine nicht.
 
 ### Lobby
 
@@ -183,7 +184,7 @@ Symbole.
 
 Regeln beim Würfeln: Der Körper hat nie die Farbe der Mütze, der Schal nie die des Körpers.
 Details sind Gold, auf einer goldenen Mütze Elfenbein. Der Zufallswert wird bei der Anmeldung
-gespeichert, damit der Wichtel jedes Mal gleich aussieht.
+gespeichert, damit der Wichtel jedes Mal gleich aussieht. Beim Neuwürfeln wird er ersetzt.
 
 ## Verworfen
 

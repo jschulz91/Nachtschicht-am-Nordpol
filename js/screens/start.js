@@ -1,8 +1,10 @@
 // Startseite: eigener Wichtel, Spiel eröffnen, offenen Spielen beitreten.
 
-import { h, wichtelBild, faktenChips } from '../ui.js';
+import { h, wichtelBild, faktenChips, wuerfelKnopf } from '../ui.js';
 import { minispiel } from '../games/index.js';
 import { MAX_SPIELER } from '../backend/lokal.js';
+import { zufallsStartwert } from '../rng.js';
+import { speichereProfil } from '../profil.js';
 
 const OFFEN_HOECHSTENS = 3 * 60 * 60 * 1000; // ältere Lobbys gelten als verwaist
 
@@ -10,15 +12,27 @@ export function anzeigen(wurzel, ctx) {
   const { profil, backend } = ctx;
   const liste = h('div', { class: 'stapel' });
   const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const bild = h('div', {}, wichtelBild(profil, 96));
+
+  // Neuer Startwert, neuer Wichtel. Er gilt sofort überall, auch in Rangliste und Lobby.
+  async function neuWuerfeln() {
+    profil.seed = zufallsStartwert();
+    speichereProfil(profil);
+    bild.replaceChildren(wichtelBild(profil, 96));
+    await backend.spielerSpeichern(profil);
+  }
 
   wurzel.append(h('div', { class: 'stapel-gross' },
-    h('div', { class: 'karte' },
-      h('div', { class: 'profil' },
-        wichtelBild(profil, 96),
-        h('div', { class: 'profil-text' },
-          h('p', { class: 'leise klein' }, 'Schön, dass du da bist'),
-          h('h1', { style: 'font-size:28px' }, profil.name),
-          faktenChips(profil.fakten),
+    h('div', { class: 'stapel' },
+      h('p', { class: 'augenbraue' }, 'Schön, dass du da bist'),
+      h('div', { class: 'karte' },
+        h('div', { class: 'profil' },
+          bild,
+          h('div', { class: 'profil-text' },
+            h('h1', { style: 'font-size:28px' }, profil.name),
+            faktenChips(profil.fakten),
+            wuerfelKnopf(neuWuerfeln),
+          ),
         ),
       ),
     ),

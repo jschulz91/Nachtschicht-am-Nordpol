@@ -37,6 +37,12 @@ export function geschenkIcon(groesse = 18) {
   return span;
 }
 
+export function wuerfelKnopf(beiKlick) {
+  const icon = h('span', { 'aria-hidden': 'true', style: 'line-height:0' });
+  icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';
+  return h('button', { type: 'button', class: 'knopf knopf-rand knopf-klein', onclick: beiKlick }, icon, 'Neu würfeln');
+}
+
 export function warten(text) {
   return h('div', { class: 'warten', role: 'status' }, h('span', { class: 'punkt-puls', 'aria-hidden': 'true' }), h('span', {}, text));
 }

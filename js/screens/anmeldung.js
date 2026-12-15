@@ -1,12 +1,12 @@
 // Anmeldung: Name und ein oder zwei lustige Fakten. Der Wichtel wird automatisch erzeugt.
 
-import { h, wichtelBild } from '../ui.js';
+import { h, wichtelBild, wuerfelKnopf } from '../ui.js';
 import { FAKTEN, MAX_FAKTEN } from '../fakten.js';
 import { zufallsStartwert } from '../rng.js';
 import { speichereProfil } from '../profil.js';
 
 export function anzeigen(wurzel, ctx) {
-  const startwert = zufallsStartwert();
+  let startwert = zufallsStartwert();
   const gewaehlt = [];
 
   const name = h('input', { id: 'name', type: 'text', maxlength: 20, autocomplete: 'nickname', placeholder: 'Wie heißt du?', required: true });
@@ -31,11 +31,16 @@ export function anzeigen(wurzel, ctx) {
     });
   }
 
+  const bild = h('div', {}, wichtelBild({ seed: startwert, name: 'dich' }, 96));
   const vorschau = h('div', { class: 'profil' },
-    wichtelBild({ seed: startwert, name: 'dich' }, 96),
+    bild,
     h('div', { class: 'profil-text' },
       h('h3', {}, 'Dein Wichtel'),
-      h('p', { class: 'leise klein' }, 'Er wird für dich gewürfelt und bleibt dir den ganzen Abend treu.'),
+      h('p', { class: 'leise klein' }, 'Gefällt er dir nicht? Dann würfel einfach neu.'),
+      wuerfelKnopf(() => {
+        startwert = zufallsStartwert();
+        bild.replaceChildren(wichtelBild({ seed: startwert, name: 'dich' }, 96));
+      }),
     ),
   );
 
