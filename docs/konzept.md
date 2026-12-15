@@ -141,8 +141,9 @@ Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sic
 
 **Richtung:** minimalistisch und elegant.
 
-- **Farben:** Nachtblau oder fast Schwarz als Grundton, viel freie Fläche und genau eine
-  Akzentfarbe für Buttons und Highlights.
+- **Farben:** Nachtblau oder fast Schwarz als Grundton und viel freie Fläche. **Gold** ist die
+  Akzentfarbe für Buttons und Highlights. Zwischendurch dürfen auch mal ein gedecktes Weinrot oder
+  Tannengrün vorkommen.
 - **Schrift:** schlank und modern, z. B. Inter oder Outfit.
 - **Formen:** feine Linien statt dicker Rahmen.
 - **Schnee:** nur ein paar langsam schwebende Punkte im Hintergrund.
@@ -203,5 +204,4 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 - Was gibt man bei der Anmeldung an, z. B. nur einen Namen?
 - Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
   Ziel, oder entscheidet nur die Reihenfolge?
-- Welche Akzentfarbe: Gold oder ein gedecktes Weinrot?
 - Wie genau sehen die Wichtel aus?
