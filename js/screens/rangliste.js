@@ -9,7 +9,7 @@ export function anzeigen(wurzel, ctx) {
     h('div', { class: 'stapel' },
       h('p', { class: 'augenbraue' }, 'Der ganze Abend'),
       h('h1', {}, 'Rangliste'),
-      h('p', { class: 'leise' }, 'Geschenke gibt es nach jedem Spiel: 10 für Platz 1, 7 für Platz 2, 5 für Platz 3 und 2 fürs Mitmachen.'),
+      h('p', { class: 'leise' }, 'Nach jedem Spiel gibt es für jeden Wichtel, den du hinter dir lässt, ein Geschenk, plus eins fürs Mitmachen.'),
     ),
     liste,
   ));

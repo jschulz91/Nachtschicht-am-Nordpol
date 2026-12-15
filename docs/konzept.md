@@ -53,15 +53,19 @@ würfeln**, bei der Anmeldung und später auf der Startseite. Aussuchen kann man
 
 ### Wertung und Rangliste
 
-Innerhalb eines Spiels sammelt jeder Wichtel Punkte, über alle Runden zusammengezählt.
-Am Ende des Spiels gibt es Geschenke nach Platzierung:
+Innerhalb eines Spiels sammelt jeder Wichtel Punkte, über alle Runden zusammengezählt. Die Punkte
+entscheiden nur über die Reihenfolge. Am Ende gibt es Geschenke nach Platzierung: **für jeden
+Wichtel, den man hinter sich lässt, ein Geschenk, plus eins fürs Mitmachen.** So ist in jedem
+Minispiel gleich viel zu holen, und je mehr Wichtel mitspielen, desto mehr gibt es für die vorderen
+Plätze.
 
-| Platz    | Geschenke |
-|----------|-----------|
-| 1        | 10        |
-| 2        | 7         |
-| 3        | 5         |
-| ab 4     | 2         |
+| Wichtel im Spiel | Platz 1 | Platz 2 | Platz 3 | Platz 4 | … | Letzter Platz |
+|------------------|---------|---------|---------|---------|---|---------------|
+| 2                | 2       | 1       |         |         |   | 1             |
+| 4                | 4       | 3       | 2       | 1       |   | 1             |
+| 8                | 8       | 7       | 6       | 5       | … | 1             |
+
+Bei Gleichstand teilen sich die Wichtel den besseren Platz und bekommen gleich viele Geschenke.
 
 Die Rangliste zählt die Geschenke über den ganzen Abend. Wer viele Spiele mitspielt, sammelt also
 auch ohne Siege Geschenke.

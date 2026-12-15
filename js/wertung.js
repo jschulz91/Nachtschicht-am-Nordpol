@@ -1,14 +1,14 @@
 // Wertung: Punkte im Spiel, Geschenke nach Platzierung, Rangliste und Statistik.
 
-export const GESCHENKE_NACH_PLATZ = [10, 7, 5];
-export const GESCHENKE_FUERS_MITMACHEN = 2;
-
-export function geschenkeFuerPlatz(platz) {
-  return GESCHENKE_NACH_PLATZ[platz - 1] ?? GESCHENKE_FUERS_MITMACHEN;
+// Für jeden Wichtel, den man hinter sich lässt, ein Geschenk, plus eins fürs Mitmachen.
+// Bei 8 Wichteln bekommt Platz 1 also 8 Geschenke, bei 2 Wichteln nur 2. Der letzte Platz bekommt 1.
+export function geschenkeFuerPlatz(platz, anzahlWichtel) {
+  return Math.max(1, anzahlWichtel - platz + 1);
 }
 
 // Punkte je Spieler über alle Runden eines Spiels, mit Platz und Geschenken.
-// Gleichstand heißt gleicher Platz und gleich viele Geschenke.
+// Die Punkte entscheiden nur über die Reihenfolge. Gleichstand heißt gleicher (besserer) Platz
+// und gleich viele Geschenke.
 export function platzierung(spiel, ergebnisse) {
   const zeilen = spiel.spieler.map((spielerId) => ({
     spielerId,
@@ -22,7 +22,7 @@ export function platzierung(spiel, ergebnisse) {
   zeilen.forEach((z, i) => {
     if (z.punkte !== vorher) { platz = i + 1; vorher = z.punkte; }
     z.platz = platz;
-    z.geschenke = geschenkeFuerPlatz(platz);
+    z.geschenke = geschenkeFuerPlatz(platz, zeilen.length);
   });
   return zeilen;
 }
