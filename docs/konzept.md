@@ -21,7 +21,7 @@ etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funk
 | Punkte      | Zählen innerhalb eines Spiels und entscheiden über die Platzierung                             |
 | Geschenke   | Gibt es am Ende jedes Spiels je nach Platzierung. Sie zählen für die Rangliste                 |
 
-## Rahmen: Anmeldung, Lobby, Wertung
+## Rahmen: Anmeldung, Lobby, Wertung, Statistik
 
 ### Anmeldung und Wichtelfigur
 
@@ -51,6 +51,24 @@ Am Ende des Spiels gibt es Geschenke nach Platzierung:
 
 Die Rangliste zählt die Geschenke über den ganzen Abend. Wer viele Spiele mitspielt, sammelt also
 auch ohne Siege Geschenke.
+
+### Statistik
+
+Jeder Wichtel sieht seine eigene Statistik:
+
+- Gespielte Spiele
+- Gewonnene Spiele
+
+**Vorschläge, noch nicht entschieden**
+
+- Podestplätze (Platz 1 bis 3)
+- Geschenke insgesamt
+- Lieblingsspiel, also das am häufigsten gespielte Minispiel
+- Bestwerte je Minispiel: meiste Treffer bei der Schneeballjagd, schnellste Zeit im Rentierrennen,
+  richtig geratene Begriffe bei Zeichnen und Raten
+
+Die Statistik fällt nebenbei ab: Für jedes Spiel wird pro Wichtel gespeichert, welches Minispiel es
+war, welchen Platz und wie viele Punkte er hatte. Daraus lässt sich alles berechnen.
 
 ## Minispiel 1: Zeichnen und Raten
 
@@ -117,12 +135,27 @@ Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sic
 4. Schluss ist, wenn ein Paket komplett danebenfällt oder nach 30 bis 40 Sekunden.
 5. Die Turmhöhe zählt, und für perfekt gestapelte Pakete gibt es Bonuspunkte.
 
+## Design
+
+**Richtung:** minimalistisch und elegant.
+
+- **Farben:** Nachtblau oder fast Schwarz als Grundton, viel freie Fläche und genau eine
+  Akzentfarbe für Buttons und Highlights.
+- **Schrift:** schlank und modern, z. B. Inter oder Outfit.
+- **Formen:** feine Linien statt dicker Rahmen.
+- **Schnee:** nur ein paar langsam schwebende Punkte im Hintergrund.
+- **Fürs Handy auf einer lauten Feier:** große Buttons, wenig Text, gut lesbare Schrift.
+
+**Die Wichtel** sind der Blickfang. Sie passen zum eleganten Stil, sind aber schicker und
+detailreicher als der Rest der Oberfläche, also keine bloßen geometrischen Symbole.
+
 ## Verworfen
 
 - **Schütteln** als Steuerung beim Rentierrennen. Ersetzt durch Wischen über drei Spuren.
 - **Schneeballschlacht in Echtzeit** gegeneinander. Ersetzt durch die Grinch-Schneeballjagd.
 - **Stille Post mit Bildern.** Es soll kein zweites Zeichenspiel geben.
 - **Feste Abfolge aller drei Minispiele.** Stattdessen wählt der Spielleiter pro Spiel eines aus.
+- **Verspielter Cartoon-Look und Retro- oder Pixel-Stil.** Stattdessen minimalistisch und elegant.
 
 ## Technik
 
@@ -158,7 +191,7 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 ## Zeitplan
 
 - **Abend 1, die Basis:** Anmeldung, Wichtelfigur, Lobby (Spielleiter, Spielauswahl, Rundenzahl,
-  Countdown), Wertung und Rangliste.
+  Countdown), Wertung, Rangliste und Statistik.
 - **Abend 2, die Minispiele.** Vorschlag: nach Aufwand sortiert bauen, also zuerst die
   Schneeballjagd, dann das Rentierrennen, zuletzt Zeichnen und Raten.
   Drei Spiele an einem Abend sind knapp. Wenn eins hakt, springt der Geschenketurm ein.
@@ -168,3 +201,5 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 - Wie läuft die Anmeldung ab, und sucht man sich die Wichtelfigur selbst aus?
 - Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
   Ziel, oder entscheidet nur die Reihenfolge?
+- Welche Akzentfarbe: Gold oder ein gedecktes Weinrot?
+- Wie genau sehen die Wichtel aus?
