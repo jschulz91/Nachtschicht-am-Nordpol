@@ -6,8 +6,8 @@
 ## Die Idee
 
 Die Kollegen spielen auf ihren Handys als Wichtel drei kurze Weihnachts-Minispiele gegeneinander
-und sammeln dabei Geschenke für die Rangliste. Einen Beamer gibt es nicht, also muss alles auf dem
-Handy-Bildschirm funktionieren.
+und sammeln dabei Geschenke für die Rangliste. Gespielt wird im Browser, installieren muss niemand
+etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funktionieren.
 
 ## Begriffe
 
@@ -15,11 +15,13 @@ Handy-Bildschirm funktionieren.
 |-------------|------------------------------------------------------------------------------------------------|
 | Wichtel     | Ein Spieler mit seiner Spielfigur                                                              |
 | Spielleiter | Der Wichtel, der ein Spiel eröffnet                                                            |
-| Geschenke   | Die Punkte                                                                                     |
+| Spiel       | Eine Partie eines der Minispiele mit bis zu 8 Wichteln                                         |
 | Runde       | Bei Zeichnen und Raten: jeder hat einmal gezeichnet. Bei den anderen Spielen: ein Durchgang    |
 | Zug         | Nur bei Zeichnen und Raten: eine einzelne Zeichnung eines Wichtels                             |
+| Punkte      | Zählen innerhalb eines Spiels und entscheiden über die Platzierung                             |
+| Geschenke   | Gibt es am Ende jedes Spiels je nach Platzierung. Sie zählen für die Rangliste                 |
 
-## Rahmen: Anmeldung, Lobby, Rangliste
+## Rahmen: Anmeldung, Lobby, Wertung
 
 ### Anmeldung und Wichtelfigur
 
@@ -28,13 +30,26 @@ Jeder meldet sich an und spielt mit einer eigenen Wichtelfigur (Details siehe of
 ### Lobby
 
 1. Ein Wichtel eröffnet ein Spiel und ist damit der Spielleiter.
-2. Der Spielleiter sieht laufend, welche Wichtel schon beigetreten sind.
+2. Der Spielleiter wählt **eines der drei Minispiele** aus.
 3. Der Spielleiter legt die Anzahl der Runden fest: **1 bis 5**.
-4. Der Spielleiter drückt auf **Start**. Auf allen Handys läuft ein **Countdown von 5 Sekunden**, dann geht es los.
+4. Der Spielleiter sieht laufend, welche Wichtel schon beigetreten sind. In ein Spiel passen
+   **höchstens 8 Wichtel**. Wer nicht mehr reinpasst, eröffnet einfach ein eigenes Spiel.
+5. Der Spielleiter drückt auf **Start**. Auf allen Handys läuft ein **Countdown von 5 Sekunden**, dann geht es los.
 
-### Rangliste
+### Wertung und Rangliste
 
-Zeigt, wie viele Geschenke jeder Wichtel gesammelt hat.
+Innerhalb eines Spiels sammelt jeder Wichtel Punkte, über alle Runden zusammengezählt.
+Am Ende des Spiels gibt es Geschenke nach Platzierung:
+
+| Platz    | Geschenke |
+|----------|-----------|
+| 1        | 10        |
+| 2        | 7         |
+| 3        | 5         |
+| ab 4     | 2         |
+
+Die Rangliste zählt die Geschenke über den ganzen Abend. Wer viele Spiele mitspielt, sammelt also
+auch ohne Siege Geschenke.
 
 ## Minispiel 1: Zeichnen und Raten
 
@@ -48,9 +63,9 @@ Ein gemeinsames Spiel: Einer malt, alle anderen raten.
 4. Die Rater sehen **vier Antwortmöglichkeiten**: den richtigen Begriff und drei ähnliche
    (z. B. Schneemann, Rentier, Tannenbaum, Engel).
 5. Jeder Rater hat **genau einen Tipp** pro Zug.
-   - Richtig: Geschenke, und je schneller, desto mehr.
+   - Richtig: Punkte, und je schneller, desto mehr.
    - Falsch: für diesen Zug raus.
-6. Der Zeichner bekommt Geschenke, je mehr Wichtel richtig raten. So lohnt es sich, gut zu malen.
+6. Der Zeichner bekommt Punkte, je mehr Wichtel richtig raten. So lohnt es sich, gut zu malen.
 
 **Eine Runde** ist vorbei, wenn jeder Wichtel einmal gezeichnet hat.
 
@@ -65,14 +80,14 @@ Tippen mit Schneebällen.
 - Jeder spielt für sich auf seinem eigenen Handy.
 - Alle bekommen **die gleiche Sequenz**, das macht es fair.
 - Ein Durchgang dauert **30 bis 40 Sekunden**.
-- Am Ende schickt jedes Handy sein Ergebnis an den Server, und **der Server berechnet die Wertung**
-  (wer am meisten und am schnellsten getroffen hat).
+- Am Ende speichert jedes Handy sein Ergebnis. Aus allen Ergebnissen wird dann die Platzierung
+  berechnet (wer am meisten und am schnellsten getroffen hat).
 - Während des Spiels muss nichts zwischen den Handys abgeglichen werden.
 
 **Vorschläge, noch nicht entschieden**
 
-- Geschenke für Treffer, Abzug für Fehlwürfe.
-- Ab und zu ein goldener Grinch, der extra viele Geschenke bringt.
+- Punkte für Treffer, Abzug für Fehlwürfe.
+- Ab und zu ein goldener Grinch, der extra viele Punkte bringt.
 
 ## Minispiel 3: Rentierrennen
 
@@ -82,15 +97,14 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
 - Das Rentier läuft von selbst auf einer Strecke mit **drei Spuren**.
 - Es tauchen Hindernisse auf. Man wechselt die Spur durch **Wischen nach links oder rechts**.
 - Es ist eine **feste Strecke bis zum Ziel**.
-- **Gleiche Strecke für alle im selben Rennen, aber jedes Rennen ist anders:** Der Server würfelt
-  pro Rennen einen Startwert aus, und daraus wird die Strecke erzeugt.
+- **Gleiche Strecke für alle im selben Rennen, aber jedes Rennen ist anders:** Pro Rennen wird ein
+  Startwert ausgewürfelt, und daraus wird die Strecke erzeugt.
 
 **Vorschläge, noch nicht entschieden**
 
-- Unterwegs lassen sich Geschenke einsammeln.
+- Unterwegs lassen sich Päckchen einsammeln.
 - Wer ein Hindernis trifft, wird kurz ausgebremst.
-- Oben zeigt eine Leiste, wo die anderen Rentiere gerade sind. Dafür schickt jedes Handy ein paar
-  Mal pro Sekunde seinen Fortschritt an den Server.
+- Oben zeigt eine Leiste, wo die anderen Rentiere gerade sind.
 
 ## Reserve: Geschenketurm
 
@@ -100,40 +114,57 @@ Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sic
 2. Was über den Rand ragt, wird abgeschnitten. Wer ungenau ist, bekommt also immer schmalere Pakete.
 3. Mit jeder Etage pendelt es schneller.
 4. Schluss ist, wenn ein Paket komplett danebenfällt oder nach 30 bis 40 Sekunden.
-5. Die Turmhöhe zählt, und für perfekt gestapelte Pakete gibt es Bonusgeschenke.
+5. Die Turmhöhe zählt, und für perfekt gestapelte Pakete gibt es Bonuspunkte.
 
 ## Verworfen
 
 - **Schütteln** als Steuerung beim Rentierrennen. Ersetzt durch Wischen über drei Spuren.
 - **Schneeballschlacht in Echtzeit** gegeneinander. Ersetzt durch die Grinch-Schneeballjagd.
 - **Stille Post mit Bildern.** Es soll kein zweites Zeichenspiel geben.
+- **Feste Abfolge aller drei Minispiele.** Stattdessen wählt der Spielleiter pro Spiel eines aus.
 
-## Technische Eckpunkte
+## Technik
 
-- Der **Server** verwaltet Lobby, Startwerte, Wertung und Rangliste.
-- **Gleiche Abläufe für alle** über einen Startwert vom Server: Schneeballjagd und Rentierrennen
-  erzeugen ihren Ablauf daraus mit einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
-- **Wie viel live übertragen werden muss**, unterscheidet sich je Spiel:
+| Baustein      | Entscheidung                                                                               |
+|---------------|--------------------------------------------------------------------------------------------|
+| Frontend      | Einfaches HTML und JavaScript, ohne Framework und ohne Build-Schritt                       |
+| Spielgrafik   | Canvas                                                                                     |
+| Hosting       | GitHub Pages                                                                               |
+| Daten         | Supabase: Wichtel, Spiele, Ergebnisse, Rangliste                                           |
+| Live-Daten    | Supabase Realtime: Lobby, Live-Zeichnen, Rennfortschritt                                   |
 
-  | Spiel              | Was live übertragen wird                     |
-  |--------------------|----------------------------------------------|
-  | Zeichnen und Raten | Die Striche des Zeichners, an alle Rater     |
-  | Rentierrennen      | Der Fortschritt, ein paar Mal pro Sekunde    |
-  | Schneeballjagd     | Nichts, nur das Ergebnis am Ende             |
+Wer den Code sauberer in Module aufteilen will, kann Vite dazunehmen. Nötig ist das nicht.
+
+**Gleiche Abläufe für alle:** Beim Start eines Spiels wird ein Startwert ausgewürfelt und über
+Supabase an alle Handys verteilt. Schneeballjagd und Rentierrennen erzeugen ihren Ablauf daraus mit
+einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
+
+**Wie viel live übertragen werden muss**, unterscheidet sich je Spiel:
+
+| Spiel              | Was live übertragen wird                     |
+|--------------------|----------------------------------------------|
+| Zeichnen und Raten | Die Striche des Zeichners, an alle Rater     |
+| Rentierrennen      | Der Fortschritt, ein paar Mal pro Sekunde    |
+| Schneeballjagd     | Nichts, nur das Ergebnis am Ende             |
+
+**Worauf man achten muss**
+
+- Der Supabase-Schlüssel steht im Browser, und das Repository ist öffentlich. Jeder kann ihn also
+  lesen. Deshalb unbedingt **Row Level Security** für alle Tabellen aktivieren.
+- Werden die Punkte nur im Browser berechnet, könnte jemand schummeln. Für eine Weihnachtsfeier ist
+  das vertretbar.
 
 ## Zeitplan
 
-- **Abend 1, die Basis:** Anmeldung, Wichtelfigur, Lobby (Spielleiter, Rundenzahl, Countdown), Rangliste.
+- **Abend 1, die Basis:** Anmeldung, Wichtelfigur, Lobby (Spielleiter, Spielauswahl, Rundenzahl,
+  Countdown), Wertung und Rangliste.
 - **Abend 2, die Minispiele.** Vorschlag: nach Aufwand sortiert bauen, also zuerst die
   Schneeballjagd, dann das Rentierrennen, zuletzt Zeichnen und Raten.
   Drei Spiele an einem Abend sind knapp. Wenn eins hakt, springt der Geschenketurm ein.
 
 ## Offene Fragen
 
-- Wie viele Wichtel dürfen höchstens in ein Spiel?
 - Ab wie vielen Wichteln darf der Spielleiter starten?
-- Wählt der Spielleiter in der Lobby eines der Minispiele aus, oder laufen alle drei nacheinander?
-- Wie viele Geschenke gibt es genau wofür?
 - Wie läuft die Anmeldung ab, und sucht man sich die Wichtelfigur selbst aus?
-- Gilt die Rangliste pro Spiel oder über den ganzen Abend?
-- Welche Technik? Eine Web-App im Browser hätte den Vorteil, dass niemand etwas installieren muss.
+- Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
+  Ziel, oder entscheidet nur die Reihenfolge?
