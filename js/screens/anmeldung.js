@@ -1,4 +1,5 @@
-// Anmeldung: Name und ein oder zwei lustige Fakten. Der Wichtel wird automatisch erzeugt.
+// Anmeldung: Name und ein oder zwei lustige Fakten. Der Wichtel wird automatisch erzeugt und
+// kann nur hier neu gewürfelt werden. Danach bleibt er den ganzen Abend gleich.
 
 import { h, wichtelBild, wuerfelKnopf } from '../ui.js';
 import { FAKTEN, MAX_FAKTEN } from '../fakten.js';
@@ -36,7 +37,7 @@ export function anzeigen(wurzel, ctx) {
     bild,
     h('div', { class: 'profil-text' },
       h('h3', {}, 'Dein Wichtel'),
-      h('p', { class: 'leise klein' }, 'Gefällt er dir nicht? Dann würfel einfach neu.'),
+      h('p', { class: 'leise klein' }, 'Gefällt er dir nicht? Dann würfel neu. Nach der Anmeldung bleibt er dir den ganzen Abend treu.'),
       wuerfelKnopf(() => {
         startwert = zufallsStartwert();
         bild.replaceChildren(wichtelBild({ seed: startwert, name: 'dich' }, 96));
