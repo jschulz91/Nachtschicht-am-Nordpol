@@ -6,6 +6,7 @@
 import { mulberry32 } from '../rng.js';
 import { aussehenAusStartwert, wichtelSvg, FARBEN, HAUT } from '../wichtel.js';
 import { leinwandEinbauen } from './leinwand.js';
+import { jetzt } from '../uhr.js';
 
 const B = 360; // logische Breite
 const H = 600; // logische Höhe
@@ -609,7 +610,7 @@ export default {
     });
     const objekte = rennen.objekte;
 
-    const zeit = () => (Date.now() - startAt) / 1000;
+    const zeit = () => (jetzt() - startAt) / 1000;
 
     // Holt die Simulation bis jetzt auf. Läuft auch, wenn der Bildschirm eine Weile nicht
     // gezeichnet wurde: Das Rentier ist dann ohne Steuerung weitergelaufen.
@@ -696,7 +697,7 @@ export default {
       abgegeben = true;
       fertig(rennen.ergebnis());
     }
-    const endeTimer = setTimeout(bisJetzt, Math.max(0, startAt + LIMIT_S * 1000 - Date.now()) + 150);
+    const endeTimer = setTimeout(bisJetzt, Math.max(0, startAt + LIMIT_S * 1000 - jetzt()) + 150);
 
     // Wo die anderen gerade sind: letzter Stand plus Tempo mal vergangene Zeit, ins Ziel aber erst
     // mit ihrer Nachricht. Die Anzeige gleitet dorthin, damit nichts springt. Einmal pro Bild.

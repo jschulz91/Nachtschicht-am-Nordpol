@@ -68,10 +68,16 @@ export function anzeigen(wurzel, ctx) {
     const n = name.value.trim();
     if (!n) { fehler.textContent = 'Bitte gib deinen Namen ein.'; name.focus(); return; }
     if (!gewaehlt.length) { fehler.textContent = 'Bitte wähle mindestens einen Fakt.'; return; }
-    const profil = { id: crypto.randomUUID(), name: n, fakten: [...gewaehlt], seed: startwert };
+    const profil = { id: ctx.backend.meineId() || crypto.randomUUID(), name: n, fakten: [...gewaehlt], seed: startwert };
+    fehler.textContent = '';
+    try {
+      await ctx.backend.spielerSpeichern(profil);
+    } catch (err) {
+      fehler.textContent = err.message;
+      return;
+    }
     speichereProfil(profil);
     ctx.profil = profil;
-    await ctx.backend.spielerSpeichern(profil);
     ctx.gehe('start');
   });
 

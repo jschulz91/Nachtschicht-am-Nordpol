@@ -2,7 +2,8 @@
 
 import { h, wichtelBild, faktenChips } from '../ui.js';
 import { minispiel } from '../games/index.js';
-import { MAX_SPIELER } from '../backend/lokal.js';
+import { MAX_SPIELER } from '../regeln.js';
+import { jetzt as uhrJetzt } from '../uhr.js';
 
 const OFFEN_HOECHSTENS = 3 * 60 * 60 * 1000; // ältere Lobbys gelten als verwaist
 
@@ -42,7 +43,7 @@ export function anzeigen(wurzel, ctx) {
   async function aktualisiere() {
     const [spiele, spieler] = await Promise.all([backend.alleSpiele(), backend.alleSpieler()]);
     const spielerNachId = new Map(spieler.map((s) => [s.id, s]));
-    const jetzt = Date.now();
+    const jetzt = uhrJetzt();
     const meine = spiele.filter((s) => s.spieler.includes(profil.id) && !['beendet', 'abgebrochen'].includes(s.status));
     const offen = spiele
       .filter((s) => s.status === 'lobby' && !s.spieler.includes(profil.id) && jetzt - s.erstelltAm < OFFEN_HOECHSTENS)

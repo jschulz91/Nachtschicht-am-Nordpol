@@ -3,6 +3,7 @@
 
 import { mulberry32 } from '../rng.js';
 import { leinwandEinbauen } from './leinwand.js';
+import { jetzt } from '../uhr.js';
 
 const B = 360; // logische Breite
 const H = 600; // logische Höhe
@@ -194,7 +195,7 @@ export default {
     let abgegeben = false;
     let rahmen = 0;
 
-    const zeit = () => (Date.now() - startAt) / 1000;
+    const zeit = () => (jetzt() - startAt) / 1000;
 
     function werfen(e) {
       e.preventDefault();
@@ -345,7 +346,7 @@ export default {
       abgegeben = true;
       fertig({ punkte, details: { treffer, fehlwuerfe, goldene } });
     }
-    const endeTimer = setTimeout(abschliessen, Math.max(0, startAt + DAUER_S * 1000 - Date.now()) + 150);
+    const endeTimer = setTimeout(abschliessen, Math.max(0, startAt + DAUER_S * 1000 - jetzt()) + 150);
 
     leinwand.addEventListener('pointerdown', werfen);
     rahmen = requestAnimationFrame(zeichne);

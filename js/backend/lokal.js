@@ -6,8 +6,8 @@
 // Supabase-Tabellen spieler, spiele, teilnahmen und ergebnisse. Dadurch überschreiben sich
 // Tabs nicht gegenseitig, wenn sie gleichzeitig schreiben.
 
-export const MAX_SPIELER = 8;
-export const MIN_SPIELER = 2;
+import { MAX_SPIELER } from '../regeln.js';
+import { jetzt } from '../uhr.js';
 
 const PRAEFIX = 'nan1:';
 const aenderungen = new BroadcastChannel('nan-db');
@@ -56,6 +56,15 @@ function mitSpielern(spiel, teilnahmen) {
 }
 
 export const lokalesBackend = {
+  // Nichts zu verbinden. Die Spieler-ID entsteht bei der Anmeldung im Browser.
+  async start() {
+    return null;
+  },
+
+  meineId() {
+    return null;
+  },
+
   async spielerSpeichern({ id, name, fakten, seed }) {
     schreibe(`spieler:${id}`, { id, name, fakten, seed });
     geaendert();
@@ -76,11 +85,11 @@ export const lokalesBackend = {
       startwert: null,
       startAt: null,
       rundenendeAt: null,
-      erstelltAm: Date.now(),
+      erstelltAm: jetzt(),
       beendetAm: null,
     };
     schreibe(`spiel:${spiel.id}`, spiel);
-    schreibe(`teilnahme:${spiel.id}:${hostId}`, { spielId: spiel.id, spielerId: hostId, am: Date.now() });
+    schreibe(`teilnahme:${spiel.id}:${hostId}`, { spielId: spiel.id, spielerId: hostId, am: jetzt() });
     geaendert();
     return this.spiel(spiel.id);
   },
@@ -91,7 +100,7 @@ export const lokalesBackend = {
     if (spiel.spieler.includes(spielerId)) return spiel;
     if (spiel.status !== 'lobby') throw new Error('Das Spiel hat schon angefangen.');
     if (spiel.spieler.length >= MAX_SPIELER) throw new Error('Das Spiel ist voll.');
-    schreibe(`teilnahme:${spielId}:${spielerId}`, { spielId, spielerId, am: Date.now() });
+    schreibe(`teilnahme:${spielId}:${spielerId}`, { spielId, spielerId, am: jetzt() });
     geaendert();
     return this.spiel(spielId);
   },
@@ -129,7 +138,7 @@ export const lokalesBackend = {
   async ergebnisEintragen({ spielId, spielerId, runde, punkte, details }) {
     const schluessel = `ergebnis:${spielId}:${spielerId}:${runde}`;
     if (lies(schluessel)) return;
-    schreibe(schluessel, { spielId, spielerId, runde, punkte, details, am: Date.now() });
+    schreibe(schluessel, { spielId, spielerId, runde, punkte, details, am: jetzt() });
     geaendert();
   },
 

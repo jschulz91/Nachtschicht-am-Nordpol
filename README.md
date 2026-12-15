@@ -5,6 +5,7 @@ Weihnachts-Minispiele gegeneinander und sammeln Geschenke für die Rangliste.
 
 - [Spielkonzept](docs/konzept.md)
 - [Umsetzungsreihenfolge und Stand](docs/umsetzung.md)
+- [Supabase einrichten](docs/supabase.md)
 
 ## Lokal starten
 
@@ -16,8 +17,9 @@ python3 -m http.server 8000
 ```
 
 Dann `http://localhost:8000/?slot=1` und `http://localhost:8000/?slot=2` in zwei Tabs öffnen.
-Jeder Tab ist ein eigener Wichtel. Bis Supabase angebunden ist, laufen die Daten über ein
-lokales Ersatz-Backend im Browser.
+Jeder Tab ist ein eigener Wichtel. Solange in `js/config.js` das lokale Backend eingestellt ist,
+laufen die Daten über einen Ersatz im Browser. Mit Supabase spielen die Handys miteinander,
+siehe [Supabase einrichten](docs/supabase.md).
 
 ## Aufbau
 
@@ -28,7 +30,9 @@ lokales Ersatz-Backend im Browser.
 | `js/app.js`           | Einstieg und Wechsel zwischen den Bildschirmen                |
 | `js/screens/`         | Anmeldung, Start, Spiel eröffnen, Spielablauf, Rangliste, Statistik |
 | `js/games/`           | Die Minispiele                                                |
-| `js/backend/`         | Datenzugriff: heute lokal, später Supabase                    |
+| `js/backend/`         | Datenzugriff: lokal im Browser oder über Supabase             |
+| `js/vendor/`          | Supabase-Bibliothek, mitgeliefert statt von einem fremden Server |
+| `supabase/schema.sql` | Tabellen, Zugriffsregeln und Funktionen für Supabase          |
 | `js/wichtel.js`       | Wichtel-Generator                                             |
 | `js/wertung.js`       | Punkte, Platzierung, Geschenke, Rangliste, Statistik          |
-| `js/config.js`        | Einstellungen, hier kommen später die Supabase-Daten hinein   |
+| `js/config.js`        | Einstellungen: welches Backend, Supabase-URL und öffentlicher Schlüssel |

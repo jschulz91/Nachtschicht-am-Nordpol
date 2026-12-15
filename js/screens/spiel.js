@@ -3,7 +3,8 @@
 
 import { h, wichtelBild, faktenChips, geschenkIcon, warten } from '../ui.js';
 import { minispiel } from '../games/index.js';
-import { MAX_SPIELER, MIN_SPIELER } from '../backend/lokal.js';
+import { MAX_SPIELER, MIN_SPIELER } from '../regeln.js';
+import { jetzt as uhrJetzt } from '../uhr.js';
 import { platzierung } from '../wertung.js';
 import { zufallsStartwert } from '../rng.js';
 
@@ -49,7 +50,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     if (spiel.status === 'lobby') return 'lobby';
     if (spiel.status === 'rundenende') return `rundenende:${spiel.runde}`;
     if (spiel.status === 'beendet') return 'beendet';
-    const jetzt = Date.now();
+    const jetzt = uhrJetzt();
     if (jetzt < spiel.startAt) return `countdown:${spiel.runde}`;
     const vorbei = jetzt > spiel.startAt + m().dauer + 3000;
     if (vorbei) return `warten:${spiel.runde}`;
@@ -74,7 +75,7 @@ export function anzeigen(wurzel, ctx, { id }) {
   // Übergänge, die nur der Spielleiter auslöst.
   async function spielleiterSchritt() {
     if (!istSpielleiter() || spielleiterSchreibt) return;
-    const jetzt = Date.now();
+    const jetzt = uhrJetzt();
     let aenderung = null;
     if (spiel.status === 'runde') {
       const alleFertig = spiel.spieler.every((sid) => hatErgebnis(sid, spiel.runde));
@@ -90,13 +91,15 @@ export function anzeigen(wurzel, ctx, { id }) {
     spielleiterSchreibt = true;
     try {
       await backend.spielAendern(spiel.id, aenderung);
+    } catch (e) {
+      console.warn('Spielstand nicht gespeichert, nächster Versuch gleich:', e.message);
     } finally {
       spielleiterSchreibt = false;
     }
   }
 
   function naechsteRunde() {
-    return { status: 'runde', runde: spiel.runde + 1, startwert: zufallsStartwert(), startAt: Date.now() + COUNTDOWN_MS, rundenendeAt: null };
+    return { status: 'runde', runde: spiel.runde + 1, startwert: zufallsStartwert(), startAt: uhrJetzt() + COUNTDOWN_MS, rundenendeAt: null };
   }
 
   function rundenText() {
@@ -199,7 +202,7 @@ export function anzeigen(wurzel, ctx, { id }) {
       ));
       return {
         aktualisiere() {
-          zahl.textContent = String(Math.max(1, Math.ceil((spiel.startAt - Date.now()) / 1000)));
+          zahl.textContent = String(Math.max(1, Math.ceil((spiel.startAt - uhrJetzt()) / 1000)));
         },
       };
     },

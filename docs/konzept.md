@@ -221,6 +221,7 @@ gespeichert, damit der Wichtel jedes Mal gleich aussieht.
 | Frontend      | Einfaches HTML und JavaScript, ohne Framework und ohne Build-Schritt                       |
 | Spielgrafik   | Canvas                                                                                     |
 | Hosting       | GitHub Pages                                                                               |
+| Anmeldung     | Anonym über Supabase, ohne E-Mail und Passwort                                             |
 | Daten         | Supabase: Wichtel, Spiele, Ergebnisse, Rangliste                                           |
 | Live-Daten    | Supabase Realtime: Lobby, Live-Zeichnen, Rennfortschritt                                   |
 
