@@ -25,9 +25,17 @@ etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funk
 
 ### Anmeldung und Wichtelfigur
 
-Jeder meldet sich an. Dabei wird **die Wichtelfigur automatisch generiert**, man sucht sie sich
-also nicht selbst aus. Dafür wird die Figur aus Bausteinen zusammengesetzt, z. B. Mütze, Gesicht
-und Farbe.
+Bei der Anmeldung gibt man nur zwei Dinge an:
+
+1. **Einen Namen.**
+2. **Einen lustigen Fakt** über sich, ausgewählt per Slider oder aus einer kleinen Auswahl, z. B.:
+   - „Mein Weihnachtstyp“: Plätzchen-Junkie, Last-Minute-Shopper oder Grinch im Herzen
+   - ein Slider von „Weihnachtsmuffel“ bis „Ich trage schon seit Oktober Rentierpulli“
+
+Der Fakt steht klein unter dem Namen, in der Lobby und auf der Rangliste.
+
+**Die Wichtelfigur wird automatisch generiert**, man sucht sie sich also nicht selbst aus. Dafür
+wird die Figur aus Bausteinen zusammengesetzt, z. B. Mütze, Gesicht und Farbe.
 
 ### Lobby
 
@@ -120,10 +128,12 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
 - Es ist eine **feste Strecke bis zum Ziel**.
 - **Gleiche Strecke für alle im selben Rennen, aber jedes Rennen ist anders:** Pro Rennen wird ein
   Startwert ausgewürfelt, und daraus wird die Strecke erzeugt.
+- Unterwegs liegen **Päckchen**. Wer eins einsammelt, bekommt einen **kurzen Geschwindigkeitsschub**.
+  Wer für ein Päckchen ein Hindernis riskiert, geht also ein echtes Risiko ein.
+- Über die Platzierung entscheidet **nur die Reihenfolge im Ziel**. Päckchen zählen nicht extra.
 
 **Vorschläge, noch nicht entschieden**
 
-- Unterwegs lassen sich Päckchen einsammeln.
 - Wer ein Hindernis trifft, wird kurz ausgebremst.
 - Oben zeigt eine Leiste, wo die anderen Rentiere gerade sind.
 
@@ -201,7 +211,5 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 
 ## Offene Fragen
 
-- Was gibt man bei der Anmeldung an, z. B. nur einen Namen?
-- Rentierrennen: Wenn es Päckchen zum Einsammeln gibt, zählen sie dann neben der Reihenfolge im
-  Ziel, oder entscheidet nur die Reihenfolge?
+- Lustiger Fakt bei der Anmeldung: Slider oder Auswahl, und mit welchen Fragen?
 - Wie genau sehen die Wichtel aus?
