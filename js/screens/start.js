@@ -9,7 +9,7 @@ const OFFEN_HOECHSTENS = 3 * 60 * 60 * 1000; // ältere Lobbys gelten als verwai
 export function anzeigen(wurzel, ctx) {
   const { profil, backend } = ctx;
   const liste = h('div', { class: 'stapel' });
-  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const fehler = h('p', { class: 'fehler fehler-kompakt', role: 'alert' });
 
   wurzel.append(h('div', { class: 'stapel-gross' },
     h('div', { class: 'stapel' },
@@ -44,7 +44,7 @@ export function anzeigen(wurzel, ctx) {
 
   async function aktualisiere() {
     const [spiele, spieler] = await Promise.all([backend.alleSpiele(), backend.alleSpieler()]);
-    const namen = new Map(spieler.map((s) => [s.id, s.name]));
+    const spielerNachId = new Map(spieler.map((s) => [s.id, s]));
     const jetzt = Date.now();
     const meine = spiele.filter((s) => s.spieler.includes(profil.id) && !['beendet', 'abgebrochen'].includes(s.status));
     const offen = spiele
@@ -53,11 +53,11 @@ export function anzeigen(wurzel, ctx) {
 
     const zeilen = [];
     for (const spiel of meine) {
-      zeilen.push(spielZeile(spiel, namen, h('button', { type: 'button', class: 'knopf knopf-gold', onclick: () => ctx.gehe('spiel', { id: spiel.id }) }, 'Zurück')));
+      zeilen.push(spielZeile(spiel, spielerNachId, h('button', { type: 'button', class: 'knopf knopf-gold knopf-zeile', onclick: () => ctx.gehe('spiel', { id: spiel.id }) }, 'Zurück')));
     }
     for (const spiel of offen) {
       const voll = spiel.spieler.length >= MAX_SPIELER;
-      zeilen.push(spielZeile(spiel, namen, h('button', { type: 'button', class: 'knopf knopf-rand', disabled: voll, onclick: () => beitreten(spiel) }, voll ? 'Voll' : 'Beitreten')));
+      zeilen.push(spielZeile(spiel, spielerNachId, h('button', { type: 'button', class: 'knopf knopf-rand knopf-zeile', disabled: voll, onclick: () => beitreten(spiel) }, voll ? 'Voll' : 'Beitreten')));
     }
     liste.replaceChildren(...(zeilen.length ? zeilen : [h('div', { class: 'karte leer' }, 'Gerade ist kein Spiel offen. Eröffne doch eins!')]));
   }
@@ -66,13 +66,17 @@ export function anzeigen(wurzel, ctx) {
   return backend.beobachten(aktualisiere);
 }
 
-function spielZeile(spiel, namen, knopf) {
+// Eine Zeile pro Spiel, mit dem Wichtel des Spielleiters, damit man „Annas Spiel“ sofort findet.
+function spielZeile(spiel, spielerNachId, knopf) {
   const m = minispiel(spiel.minispiel);
-  return h('div', { class: 'zeile', style: 'padding:14px 14px 14px 18px' },
-    h('div', { class: 'zeile-text' },
-      h('span', { class: 'zeile-name' }, m ? m.name : spiel.minispiel),
+  const leiter = spielerNachId.get(spiel.hostId);
+  return h('div', { class: 'zeile' },
+    leiter ? wichtelBild(leiter, 48) : null,
+    h('div', { class: 'zeile-text', style: 'gap:2px' },
+      h('span', { class: 'zeile-name' }, leiter ? leiter.name : 'Unbekannt'),
+      h('span', { class: 'klein' }, m ? m.name : spiel.minispiel),
       h('span', { class: 'leise klein' },
-        `von ${namen.get(spiel.hostId) || 'unbekannt'} · ${spiel.spieler.length}/${MAX_SPIELER} Wichtel · ${spiel.runden} ${spiel.runden === 1 ? 'Runde' : 'Runden'}`),
+        `${spiel.spieler.length}/${MAX_SPIELER} Wichtel · ${spiel.runden} ${spiel.runden === 1 ? 'Runde' : 'Runden'}`),
     ),
     knopf,
   );
