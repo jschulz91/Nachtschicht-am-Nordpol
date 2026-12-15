@@ -11,13 +11,13 @@ Baustein ausgetauscht, der Rest bleibt.
 
 | #  | Schritt                         | Inhalt                                                                                                   | Status   |
 |----|---------------------------------|----------------------------------------------------------------------------------------------------------|----------|
-| 1  | Grundgerüst                     | Seitenstruktur, Design (Farben, Schrift, Buttons, Chips), Wechsel zwischen den Bildschirmen              | offen    |
-| 2  | Wichtel-Generator               | Wichtel aus einem Zufallswert als SVG, mit den Bausteinen aus dem Entwurf                                | offen    |
-| 3  | Anmeldung                       | Name, ein oder zwei Fakten-Chips, Wichtel wird automatisch erzeugt und gespeichert                       | offen    |
-| 4  | Lokales Backend                 | Spieler, Spiele, Ergebnisse und Live-Kanal, so geschnitten wie später bei Supabase                      | offen    |
-| 5  | Lobby und Spielablauf           | Spiel eröffnen (Minispiel, 1–5 Runden), beitreten (2–8 Wichtel), Start, 5-Sekunden-Countdown, Rundenwechsel | offen |
-| 6  | Wertung, Rangliste, Statistik   | Punkte, Platzierung, Geschenke (10/7/5/2), Rangliste über den Abend, persönliche Statistik               | offen    |
-| 7  | Grinch-Schneeballjagd           | Erstes Minispiel: braucht keine Live-Daten, nur das Ergebnis am Ende                                     | offen    |
+| 1  | Grundgerüst                     | Seitenstruktur, Design (Farben, Schrift, Buttons, Chips), Wechsel zwischen den Bildschirmen              | fertig   |
+| 2  | Wichtel-Generator               | Wichtel aus einem Zufallswert als SVG, mit den Bausteinen aus dem Entwurf                                | fertig   |
+| 3  | Anmeldung                       | Name, ein oder zwei Fakten-Chips, Wichtel wird automatisch erzeugt und gespeichert                       | fertig   |
+| 4  | Lokales Backend                 | Spieler, Spiele, Ergebnisse und Live-Kanal, so geschnitten wie später bei Supabase                      | fertig   |
+| 5  | Lobby und Spielablauf           | Spiel eröffnen (Minispiel, 1–5 Runden), beitreten (2–8 Wichtel), Start, 5-Sekunden-Countdown, Rundenwechsel | fertig   |
+| 6  | Wertung, Rangliste, Statistik   | Punkte, Platzierung, Geschenke (10/7/5/2), Rangliste über den Abend, persönliche Statistik               | fertig   |
+| 7  | Grinch-Schneeballjagd           | Erstes Minispiel: braucht keine Live-Daten, nur das Ergebnis am Ende                                     | fertig   |
 | 8  | Rentierrennen                   | Drei Spuren, Wischen, Strecke aus Startwert, Fortschritt der anderen live                                | offen    |
 | 9  | Zeichnen und Raten              | Live-Zeichnen, vier Antworten, ein Tipp pro Zug, Runde = jeder malt einmal                               | offen    |
 | 10 | Supabase anbinden               | SQL für Tabellen und Row Level Security, Supabase-Backend statt des lokalen                              | wartet auf Supabase |
