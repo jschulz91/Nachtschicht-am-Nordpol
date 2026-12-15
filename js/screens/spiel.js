@@ -52,7 +52,10 @@ export function anzeigen(wurzel, ctx, { id }) {
     const jetzt = Date.now();
     if (jetzt < spiel.startAt) return `countdown:${spiel.runde}`;
     const vorbei = jetzt > spiel.startAt + m().dauer + 3000;
-    if (hatErgebnis(ich(), spiel.runde) || vorbei) return `warten:${spiel.runde}`;
+    if (vorbei) return `warten:${spiel.runde}`;
+    // Beim Rennen bleibt man nach dem Ziel im Bild und sieht die anderen ankommen.
+    const zuschauen = m().zuschauenBisRundenende && schluessel === `spielen:${spiel.runde}`;
+    if (hatErgebnis(ich(), spiel.runde) && !zuschauen) return `warten:${spiel.runde}`;
     return `spielen:${spiel.runde}`;
   }
 
@@ -99,6 +102,8 @@ export function anzeigen(wurzel, ctx, { id }) {
   function rundenText() {
     return `Runde ${spiel.runde} von ${spiel.runden}`;
   }
+
+  const ergebnisseVon = (spielerId) => ergebnisse.filter((e) => e.spielerId === spielerId);
 
   function spielerZeile(sid, rechts, extraKlasse = '') {
     const s = spielerNachId.get(sid) || { id: sid, name: 'Unbekannt', fakten: [], seed: 1 };
@@ -209,6 +214,7 @@ export function anzeigen(wurzel, ctx, { id }) {
       const abbauen = m().einbauen(flaeche, {
         startwert: spiel.startwert,
         startAt: spiel.startAt,
+        runde,
         live,
         ich: profil,
         spieler: spiel.spieler.map((sid) => spielerNachId.get(sid)).filter(Boolean),
@@ -231,7 +237,7 @@ export function anzeigen(wurzel, ctx, { id }) {
       return {
         aktualisiere() {
           const meins = ergebnisse.find((e) => e.spielerId === ich() && e.runde === spiel.runde);
-          punkte.textContent = meins ? `${meins.punkte} Punkte` : 'Zeit ist um';
+          punkte.textContent = meins ? m().ergebnisText(meins) : 'Zeit ist um';
           const fertig = spiel.spieler.filter((sid) => hatErgebnis(sid, spiel.runde)).length;
           status.replaceChildren(warten(`Warte auf die anderen: ${fertig} von ${spiel.spieler.length} fertig`));
         },
@@ -254,8 +260,8 @@ export function anzeigen(wurzel, ctx, { id }) {
           liste.replaceChildren(...stand.map((z) => {
             const dieseRunde = ergebnisse.find((e) => e.spielerId === z.spielerId && e.runde === spiel.runde);
             return spielerZeile(z.spielerId, h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end' },
-              h('span', { class: 'zeile-wert' }, String(z.punkte)),
-              h('span', { class: 'leise klein' }, `+${dieseRunde ? dieseRunde.punkte : 0}`),
+              h('span', { class: 'zeile-wert' }, m().summeText(ergebnisseVon(z.spielerId))),
+              h('span', { class: 'leise klein' }, dieseRunde ? m().rundeText(dieseRunde) : 'kein Ergebnis'),
             ));
           }));
         },
@@ -282,7 +288,7 @@ export function anzeigen(wurzel, ctx, { id }) {
           liste.replaceChildren(...stand.map((z) => {
             const zeile = spielerZeile(z.spielerId, h('div', { style: 'display:flex;flex-direction:column;align-items:flex-end;gap:2px' },
               h('span', { class: 'zeile-wert' }, geschenkIcon(18), `+${z.geschenke}`),
-              h('span', { class: 'leise klein' }, `${z.punkte} Punkte`),
+              h('span', { class: 'leise klein' }, m().summeText(ergebnisseVon(z.spielerId))),
             ));
             zeile.prepend(h('span', { class: `platz ${z.platz === 1 ? 'platz-1' : ''}` }, `${z.platz}.`));
             return zeile;

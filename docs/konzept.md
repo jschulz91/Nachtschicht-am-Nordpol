@@ -141,10 +141,23 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
   Wer für ein Päckchen ein Hindernis riskiert, geht also ein echtes Risiko ein.
 - Über die Platzierung entscheidet **nur die Reihenfolge im Ziel**. Päckchen zählen nicht extra.
 
-**Vorschläge, noch nicht entschieden**
+**So ist es umgesetzt** (eigene Festlegungen, bitte prüfen)
 
-- Wer ein Hindernis trifft, wird kurz ausgebremst.
-- Oben zeigt eine Leiste, wo die anderen Rentiere gerade sind.
+- Eine Runde dauert etwa 35 bis 45 Sekunden. Nach 60 Sekunden ist spätestens Schluss.
+- Wer ein Hindernis trifft, stolpert, wird stark ausgebremst und ist danach kurz geschützt.
+  Ein Sturz kostet etwa 1,2 Sekunden.
+- Ein Päckchen bringt etwa 0,7 Sekunden. Manche liegen kurz vor einem Hindernis in derselben Spur:
+  Wer sie holt, muss gleich danach ausweichen. Mit schneller Reaktion lohnt sich das, mit langsamer
+  ist es im Schnitt ein Nullsummenspiel.
+- Die Strecke ist immer machbar: Nie sind alle drei Spuren zu, und zwischen zwei Reihen bleibt Zeit,
+  auch zwei Spuren weit zu wechseln.
+- Spurwechsel per Wischen, zusätzlich per Tippen auf die linke oder rechte Hälfte.
+- Oben zeigt eine Leiste mit den Wichteln, wo alle gerade sind, dazu der eigene Platz. Die anderen
+  Rentiere laufen durchsichtig auf der Strecke mit.
+- Auf dem Rentier reitet der eigene Wichtel, von hinten zu sehen, mit seiner Mütze und seinen Farben.
+- Wer im Ziel ist, sieht weiter zu, bis alle durch sind.
+- Bei mehreren Runden zählt die **Gesamtzeit**. Wer nach 60 Sekunden nicht im Ziel ist, bekommt eine
+  hochgerechnete Zeit und landet hinter allen, die angekommen sind.
 
 ## Reserve: Geschenketurm
 

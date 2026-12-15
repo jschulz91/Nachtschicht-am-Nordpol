@@ -3,6 +3,7 @@
 import { h, wichtelBild, faktenChips } from '../ui.js';
 import { statistik } from '../wertung.js';
 import { minispiel } from '../games/index.js';
+import { zeitText } from '../games/rentierrennen.js';
 
 function kachel(zahl, text) {
   return h('div', { class: 'kachel' }, h('span', { class: 'kachel-zahl' }, zahl), h('span', { class: 'kachel-text' }, text));
@@ -46,6 +47,10 @@ export function anzeigen(wurzel, ctx) {
       h('div', { class: 'zeile', style: 'padding:14px 18px' },
         h('span', { class: 'zeile-text leise' }, 'Meiste Treffer bei der Schneeballjagd'),
         h('span', { class: 'zeile-name' }, s.besteTreffer == null ? 'noch keine' : String(s.besteTreffer)),
+      ),
+      h('div', { class: 'zeile', style: 'padding:14px 18px' },
+        h('span', { class: 'zeile-text leise' }, 'Schnellste Zeit im Rentierrennen'),
+        h('span', { class: 'zeile-name' }, s.besteZeit == null ? 'noch keine' : zeitText(s.besteZeit)),
       ),
     );
   }

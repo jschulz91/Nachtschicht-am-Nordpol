@@ -49,7 +49,7 @@ export function rangliste(spieler, spiele, ergebnisse) {
 // Persönliche Statistik eines Spielers.
 export function statistik(spielerId, spiele, ergebnisse) {
   const beendet = spiele.filter((s) => s.status === 'beendet' && s.spieler.includes(spielerId));
-  const werte = { gespielt: beendet.length, gewonnen: 0, podest: 0, geschenke: 0, lieblingsspiel: null, besteTreffer: null };
+  const werte = { gespielt: beendet.length, gewonnen: 0, podest: 0, geschenke: 0, lieblingsspiel: null, besteTreffer: null, besteZeit: null };
   const zaehler = {};
   for (const spiel of beendet) {
     const ich = platzierung(spiel, ergebnisse).find((z) => z.spielerId === spielerId);
@@ -64,6 +64,9 @@ export function statistik(spielerId, spiele, ergebnisse) {
     if (e.spielerId !== spielerId || !e.details) continue;
     if (typeof e.details.treffer === 'number') {
       werte.besteTreffer = Math.max(werte.besteTreffer ?? 0, e.details.treffer);
+    }
+    if (e.details.imZiel && typeof e.details.zeit === 'number') {
+      werte.besteZeit = Math.min(werte.besteZeit ?? Infinity, e.details.zeit);
     }
   }
   return werte;

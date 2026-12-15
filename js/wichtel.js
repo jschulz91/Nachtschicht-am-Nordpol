@@ -11,7 +11,7 @@ export const FARBEN = {
   frost: '#6F8FBF',
 };
 
-const HAUT = [
+export const HAUT = [
   ['#F3D5C0', '#E6A391'],
   ['#E2B08E', '#CC876D'],
   ['#BC7E5E', '#A0624A'],

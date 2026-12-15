@@ -2,6 +2,7 @@
 // Alle bekommen dieselbe Abfolge, weil sie aus dem Startwert der Runde erzeugt wird.
 
 import { mulberry32 } from '../rng.js';
+import { leinwandEinbauen } from './leinwand.js';
 
 const B = 360; // logische Breite
 const H = 600; // logische Höhe
@@ -173,11 +174,13 @@ export default {
   verfuegbar: true,
   dauer: DAUER_S * 1000,
 
+  ergebnisText: (e) => `${e.punkte} Punkte`,
+  rundeText: (e) => `+${e.punkte}`,
+  summeText: (liste) => `${liste.reduce((n, e) => n + e.punkte, 0)} Punkte`,
+
   einbauen(el, { startwert, startAt, fertig }) {
-    const leinwand = document.createElement('canvas');
-    leinwand.setAttribute('aria-label', 'Spielfeld der Schneeballjagd');
-    el.append(leinwand);
-    const c = leinwand.getContext('2d');
+    const flaeche = leinwandEinbauen(el, { breite: B, hoehe: H, label: 'Spielfeld der Schneeballjagd' });
+    const { leinwand, c } = flaeche;
 
     const grinche = erzeugeGrinche(startwert);
     const sterne = erzeugeSterne(startwert);
@@ -189,32 +192,16 @@ export default {
     let goldene = 0;
     let letzterWurf = -1;
     let abgegeben = false;
-    let massstab = 1;
     let rahmen = 0;
 
     const zeit = () => (Date.now() - startAt) / 1000;
-
-    function groesseAnpassen() {
-      const oben = el.getBoundingClientRect().top + window.scrollY;
-      const verfuegbarH = Math.max(320, window.innerHeight - Math.max(0, oben - window.scrollY) - 16);
-      const verfuegbarB = Math.min(el.clientWidth || B, 480);
-      massstab = Math.min(verfuegbarB / B, verfuegbarH / H);
-      const dpr = window.devicePixelRatio || 1;
-      leinwand.style.width = `${Math.round(B * massstab)}px`;
-      leinwand.style.height = `${Math.round(H * massstab)}px`;
-      leinwand.width = Math.round(B * massstab * dpr);
-      leinwand.height = Math.round(H * massstab * dpr);
-      c.setTransform(massstab * dpr, 0, 0, massstab * dpr, 0, 0);
-    }
 
     function werfen(e) {
       e.preventDefault();
       const t = zeit();
       if (t < 0 || t >= DAUER_S || t - letzterWurf < NACHLADEN) return;
       letzterWurf = t;
-      const rect = leinwand.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * B;
-      const y = ((e.clientY - rect.top) / rect.height) * H;
+      const { x, y } = flaeche.punkt(e);
       baelle.push({ x, y, t });
     }
 
@@ -360,15 +347,13 @@ export default {
     }
     const endeTimer = setTimeout(abschliessen, Math.max(0, startAt + DAUER_S * 1000 - Date.now()) + 150);
 
-    groesseAnpassen();
-    window.addEventListener('resize', groesseAnpassen);
     leinwand.addEventListener('pointerdown', werfen);
     rahmen = requestAnimationFrame(zeichne);
 
     return () => {
       cancelAnimationFrame(rahmen);
       clearTimeout(endeTimer);
-      window.removeEventListener('resize', groesseAnpassen);
+      flaeche.abbauen();
       leinwand.removeEventListener('pointerdown', werfen);
     };
   },
