@@ -54,6 +54,10 @@ export function anzeigen(wurzel, ctx) {
         h('span', { class: 'zeile-text leise' }, 'Schnellste Zeit im Rentierrennen'),
         h('span', { class: 'zeile-name' }, s.besteZeit == null ? 'noch keine' : zeitText(s.besteZeit)),
       ),
+      h('div', { class: 'zeile', style: 'padding:14px 18px' },
+        h('span', { class: 'zeile-text leise' }, 'Richtig geraten bei Zeichnen und Raten'),
+        h('span', { class: 'zeile-name' }, s.geraten == null ? 'noch nichts' : String(s.geraten)),
+      ),
     );
   }
 

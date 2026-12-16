@@ -28,7 +28,11 @@ const TREFFER_TIEFE = 0.55;
 const TREFFER_HINDERNIS = 0.5;
 const TREFFER_PAECKCHEN = 0.62;
 const SCHRITT = 1 / 120;
-const SENDE_MS = 3000; // so oft schickt jedes Handy seinen Stand an die anderen
+// Alle rechnen den Stand der anderen selbst voraus. Ein Handy meldet sich nur, wenn es davon abweicht.
+const ABWEICHUNG = 10; // ab so vielen Spurbreiten Unterschied
+const MELDEN_FRUEHESTENS_S = 3; // höchstens so oft
+const MELDEN_SPAETESTENS_S = 10; // auch ohne Abweichung, falls eine Meldung verloren ging
+const VERSTUMMT_S = 15; // so lange ohne Meldung wird weitergerechnet
 const TAKT_MS = 250; // so oft wird die Simulation auch ohne Bild nachgeholt
 
 // Eine Zeit, die schlechter ist als jede mögliche. Daraus werden die Punkte für die Reihenfolge.
@@ -562,6 +566,25 @@ export function neuesRennen(startwert, beiEreignis = () => {}) {
   return r;
 }
 
+// --- Stand der anderen -------------------------------------------------------------------------
+
+// Wo ein Rentier zur Rennzeit t vermutlich ist: ab der letzten Meldung { s, t } mit normalem Tempo,
+// ohne Meldung ab dem Start samt Anlaufen. Ins Ziel kommt es erst mit seiner eigenen Meldung.
+export function geschaetzteStrecke(meldung, t) {
+  const seit = Math.max(0, Math.min(VERSTUMMT_S, t - (meldung ? meldung.t : 0)));
+  const anlauf = TEMPO / BESCHLEUNIGUNG;
+  let s = TEMPO * seit;
+  if (!meldung) s = seit < anlauf ? (BESCHLEUNIGUNG * seit * seit) / 2 : s - (TEMPO * anlauf) / 2;
+  return Math.min(ZIEL - 0.5, (meldung ? meldung.s : 0) + s);
+}
+
+// Muss ein Handy seinen Stand s jetzt melden?
+export function mussMelden(meldung, s, t) {
+  const seit = t - (meldung ? meldung.t : 0);
+  if (seit >= MELDEN_SPAETESTENS_S) return true;
+  return s < ZIEL && seit >= MELDEN_FRUEHESTENS_S && Math.abs(geschaetzteStrecke(meldung, t) - s) > ABWEICHUNG;
+}
+
 // --- Das Spiel ---------------------------------------------------------------------------------
 
 export default {
@@ -592,9 +615,9 @@ export default {
     for (const sp of spieler.length ? spieler : [ich]) {
       const bild = new Image();
       bild.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wichtelSvg(aussehenAusStartwert(sp.seed), { groesse: 48, titel: sp.name }))}`;
-      alle.set(sp.id, { profil: sp, reiter: reiterAus(sp), bild, s: 0, v: 0, anzeige: 0, imZiel: false, zeit: null, empfangen: 0 });
+      alle.set(sp.id, { profil: sp, reiter: reiterAus(sp), bild, meldung: null, anzeige: 0, imZiel: false, zeit: null });
     }
-    if (!alle.has(ich.id)) alle.set(ich.id, { profil: ich, reiter: reiterAus(ich), bild: null, s: 0, v: 0, anzeige: 0, imZiel: false, zeit: null, empfangen: 0 });
+    if (!alle.has(ich.id)) alle.set(ich.id, { profil: ich, reiter: reiterAus(ich), bild: null, meldung: null, anzeige: 0, imZiel: false, zeit: null });
     const meinReiter = alle.get(ich.id).reiter;
 
     // Was gerade gezeichnet wird: eine Kopie des Simulationsstands, einmal pro Bild aktualisiert.
@@ -658,16 +681,16 @@ export default {
       if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); wechsle(1); }
     }
 
-    // Fortschritt an die anderen schicken und ihren empfangen: alle drei Sekunden und sofort im Ziel.
-    // Mehr braucht die Leiste oben nicht, dazwischen wird mit dem Tempo hochgerechnet.
-    let letztesSenden = 0;
+    // Fortschritt an die anderen schicken und ihren empfangen: wenn er von der Vorausrechnung
+    // abweicht und sofort im Ziel.
+    let gemeldet = null; // was die anderen zuletzt von hier wissen
     function senden() {
-      letztesSenden = Date.now();
+      gemeldet = { s: rennen.s, t: rennen.simT };
       live.senden('rennen', {
         spielerId: ich.id,
         runde,
         s: rennen.s,
-        v: rennen.v,
+        t: rennen.simT,
         imZiel: rennen.zielZeit != null,
         zeit: rennen.zielZeit == null ? null : Math.round(rennen.zielZeit * 1000),
       });
@@ -678,18 +701,18 @@ export default {
       if (!d || d.runde !== runde || d.spielerId === ich.id) return;
       const a = alle.get(d.spielerId);
       if (!a) return;
-      a.s = d.s;
-      a.v = Math.max(0, Math.min(SCHUB_TEMPO, Number(d.v) || 0));
+      a.meldung = { s: Number(d.s) || 0, t: Number(d.t) || 0 };
       a.imZiel = d.imZiel;
       a.zeit = d.zeit;
-      a.empfangen = Date.now();
     });
     const takt = setInterval(() => {
       bisJetzt();
       const t = zeit();
       if (t < 0 || t > LIMIT_S + 1) return;
-      if (Date.now() - letztesSenden >= SENDE_MS) senden();
+      if (mussMelden(gemeldet, rennen.s, rennen.simT)) senden();
     }, TAKT_MS);
+    // Nach einem Neuladen mitten im Rennen kennen die anderen noch den alten Stand.
+    if (zeit() > 1) { bisJetzt(); if (!gemeldet) senden(); }
 
     // Gibt das Ergebnis genau einmal ab: im Ziel oder wenn die Zeit um ist.
     function abschliessen() {
@@ -699,13 +722,10 @@ export default {
     }
     const endeTimer = setTimeout(bisJetzt, Math.max(0, startAt + LIMIT_S * 1000 - jetzt()) + 150);
 
-    // Wo die anderen gerade sind: letzter Stand plus Tempo mal vergangene Zeit, ins Ziel aber erst
-    // mit ihrer Nachricht. Die Anzeige gleitet dorthin, damit nichts springt. Einmal pro Bild.
+    // Wo die anderen gerade sind. Die Anzeige gleitet dorthin, damit nichts springt. Einmal pro Bild.
     function lageVon(a) {
       if (a.profil.id === ich.id) return { s, imZiel: zielZeit != null, zeit: zielZeit == null ? null : zielZeit * 1000 };
-      let geschaetzt = a.s;
-      if (a.imZiel) geschaetzt = Math.max(a.s, ZIEL);
-      else if (a.empfangen) geschaetzt = Math.min(ZIEL - 0.5, a.s + a.v * Math.min(4, (Date.now() - a.empfangen) / 1000));
+      const geschaetzt = a.imZiel ? ZIEL : geschaetzteStrecke(a.meldung, zeit());
       a.anzeige += (geschaetzt - a.anzeige) * 0.15;
       return { s: a.anzeige, imZiel: a.imZiel, zeit: a.zeit };
     }

@@ -19,7 +19,7 @@ Handys. Welches läuft, steht in `js/config.js`. Eingestellt ist Supabase, mit
 | 6  | Wertung, Rangliste, Statistik   | Punkte, Platzierung, Geschenke nach Platz und Anzahl der Wichtel, Rangliste über den Abend, persönliche Statistik               | fertig   |
 | 7  | Grinch-Schneeballjagd           | Erstes Minispiel: braucht keine Live-Daten, nur das Ergebnis am Ende                                     | fertig   |
 | 8  | Rentierrennen                   | Drei Spuren, Wischen, Strecke aus Startwert, Fortschritt der anderen live                                | fertig   |
-| 9  | Zeichnen und Raten              | Live-Zeichnen, vier Antworten, ein Tipp pro Zug, Runde = jeder malt einmal                               | offen    |
+| 9  | Zeichnen und Raten              | Live-Zeichnen, sechs Antworten, ein Tipp pro Zug, Runde = jeder malt einmal                              | fertig   |
 | 10 | Supabase anbinden               | SQL für Tabellen und Row Level Security, Supabase-Backend statt des lokalen                              | fertig |
 | 11 | Veröffentlichen                 | GitHub Pages einschalten, Code nach `main`                                                               | fertig, jeder Push auf `main` geht online |
 

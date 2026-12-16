@@ -59,9 +59,10 @@ Die beiden Werte kommen in [`js/config.js`](../js/config.js), dazu `backend: 'su
 
 Der kostenlose Tarif erlaubt [200 Realtime-Verbindungen und 100 Live-Nachrichten pro
 Sekunde](https://supabase.com/docs/guides/realtime/limits). Eine Verbindung hält nur, wer gerade in
-einem Spiel ist. Startseite und Rangliste laden in festem Takt nach. Ein volles Rentierrennen
-braucht rund 20 Nachrichten pro Sekunde. Wird es mehr, hakt die Live-Anzeige der anderen, die
-Ergebnisse werden trotzdem gespeichert.
+einem Spiel ist. Startseite und Rangliste laden in festem Takt nach. Mit 8 Wichteln brauchen
+Rentierrennen sowie Zeichnen und Raten jeweils etwa 8 bis 9 Nachrichten pro Sekunde, die
+Schneeballjagd keine. Zusammen reicht das rechnerisch für gut zehn volle Spiele gleichzeitig. Wird es
+mehr, hakt die Live-Anzeige der anderen, die Ergebnisse werden trotzdem gespeichert.
 
 ## Vor der Feier: Testdaten löschen
 

@@ -121,6 +121,7 @@ a:hover { color: var(--gold-hell); }
 }
 body[data-modus="karussell"] .navi-strich { opacity: 1; }
 body[data-modus="spiel"] .navi { display: none; }
+body[data-modus="spiel"] main { padding-bottom: 16px; }
 
 /* Karussell: vier Seiten nebeneinander, jede scrollt für sich */
 body[data-modus="karussell"] {
@@ -343,3 +344,52 @@ input[type="text"]::placeholder { color: #7C879C; }
 .warten { display: flex; align-items: center; gap: 10px; color: var(--text-leise); }
 .punkt-puls { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: puls 1.2s ease-in-out infinite; }
 @keyframes puls { 50% { opacity: 0.3; } }
+
+/* Zeichnen und Raten */
+.malen { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.malen-kopf { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+.malen-text { min-width: 0; }
+.malen-titel { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.malen-zeit { font-size: 32px; font-weight: 600; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.malen-balken { height: 2px; background: var(--linie); }
+.malen-balken span { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; }
+.malen-blatt { position: relative; display: flex; justify-content: center; }
+.malen-aktiv canvas { cursor: crosshair; }
+.malen-ansage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  background: var(--nacht);
+}
+.malen-begriff { font-size: 36px; font-weight: 600; line-height: 1.15; color: var(--gold); }
+.malen-unten { min-height: 148px; display: flex; flex-direction: column; gap: 10px; }
+.auswahl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; }
+.auswahl li { padding: 3px 8px; border-radius: 8px; font-size: 14px; line-height: 20px; text-align: center; color: var(--text-leise); }
+.auswahl .auswahl-meiner { background: rgba(214, 178, 94, 0.14); color: var(--gold-hell); font-weight: 500; }
+.antworten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.antwort {
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid rgba(243, 238, 227, 0.22);
+  border-radius: 14px;
+  background: var(--flaeche);
+  color: var(--text);
+  font: 500 15px/1.2 var(--schrift);
+  hyphens: auto;
+  cursor: pointer;
+}
+.antwort:disabled { color: var(--text-leise); border-color: var(--linie); cursor: default; }
+.antwort-richtig:disabled { background: var(--tanne); border-color: var(--tanne); color: #fff; }
+.antwort-falsch:disabled { background: transparent; border-color: var(--weinrot-hell); color: var(--weinrot-hell); }
+.werkzeuge { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.werkzeuge .knopf { align-self: center; flex-shrink: 0; }
+.farben { display: flex; flex: 0 1 228px; min-width: 0; padding: 0 4px; border-radius: 999px; background: var(--text); }
+.farbe { flex: 1 1 44px; min-width: 0; height: 48px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.farbe::before { content: ""; width: 28px; height: 28px; border-radius: 50%; background: var(--farbe); }
+.farbe[aria-pressed="true"]::before { box-shadow: 0 0 0 3px var(--text), 0 0 0 5px var(--nacht); }
+.antwort:focus-visible, .farbe:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

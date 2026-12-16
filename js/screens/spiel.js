@@ -2,7 +2,7 @@
 // Der Spielleiter steuert die Übergänge, alle anderen folgen dem gespeicherten Spielstand.
 
 import { h, wichtelBild, faktenChips, geschenkIcon, warten } from '../ui.js';
-import { minispiel } from '../games/index.js';
+import { minispiel, rundenDauer } from '../games/index.js';
 import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, ZWISCHENSTAND_MS, naechsteRunde, naechsterSchritt, ueberfaellig } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 import { platzierung } from '../wertung.js';
@@ -63,7 +63,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     if (spiel.status === 'beendet') return 'beendet';
     const jetzt = uhrJetzt();
     if (jetzt < spiel.startAt) return `countdown:${spiel.runde}`;
-    const vorbei = jetzt > spiel.startAt + m().dauer + 3000;
+    const vorbei = jetzt > spiel.startAt + rundenDauer(spiel) + 3000;
     if (vorbei) return `warten:${spiel.runde}`;
     // Beim Rennen bleibt man nach dem Ziel im Bild und sieht die anderen ankommen.
     const zuschauen = m().zuschauenBisRundenende && schluessel === `spielen:${spiel.runde}`;
@@ -91,7 +91,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     let schreiben = null;
     if (istSpielleiter()) {
       if (spielleiterIstDran(jetzt)) schreiben = () => backend.spielAendern(spiel.id, naechsterSchritt(spiel, jetzt));
-    } else if (jetzt >= naechsteUebernahme && ueberfaellig(spiel, m().dauer, ergebnisse, jetzt)) {
+    } else if (jetzt >= naechsteUebernahme && ueberfaellig(spiel, rundenDauer(spiel), ergebnisse, jetzt)) {
       naechsteUebernahme = jetzt + UEBERNAHME_PAUSE_MS;
       schreiben = () => backend.spielWeiterschalten(spiel.id);
     }
@@ -110,7 +110,7 @@ export function anzeigen(wurzel, ctx, { id }) {
   function spielleiterIstDran(jetzt) {
     if (spiel.status === 'runde') {
       const alleFertig = spiel.spieler.every((sid) => hatErgebnis(sid, spiel.runde));
-      return alleFertig || jetzt > spiel.startAt + m().dauer + NACHFRIST_MS;
+      return alleFertig || jetzt > spiel.startAt + rundenDauer(spiel) + NACHFRIST_MS;
     }
     return spiel.status === 'rundenende' && jetzt > spiel.rundenendeAt + ZWISCHENSTAND_MS;
   }
@@ -254,6 +254,7 @@ export function anzeigen(wurzel, ctx, { id }) {
         startwert: spiel.startwert,
         startAt: spiel.startAt,
         runde,
+        spielId: spiel.id,
         live,
         ich: profil,
         spieler: spiel.spieler.map((sid) => spielerNachId.get(sid)).filter(Boolean),

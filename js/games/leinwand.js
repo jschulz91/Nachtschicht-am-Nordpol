@@ -1,7 +1,7 @@
 // Gemeinsame Spielfläche für die Canvas-Minispiele: feste logische Größe, die auf den Bildschirm
-// skaliert wird und auf Handys scharf bleibt.
+// skaliert wird und auf Handys scharf bleibt. Mit „darunter“ bleibt Platz für Knöpfe unter dem Feld.
 
-export function leinwandEinbauen(el, { breite, hoehe, label }) {
+export function leinwandEinbauen(el, { breite, hoehe, label, darunter = 0, mindestens = 320 }) {
   const leinwand = document.createElement('canvas');
   leinwand.setAttribute('aria-label', label);
   el.append(leinwand);
@@ -9,7 +9,7 @@ export function leinwandEinbauen(el, { breite, hoehe, label }) {
 
   function anpassen() {
     const oben = el.getBoundingClientRect().top + window.scrollY;
-    const verfuegbarH = Math.max(320, window.innerHeight - Math.max(0, oben - window.scrollY) - 16);
+    const verfuegbarH = Math.max(mindestens, window.innerHeight - Math.max(0, oben - window.scrollY) - 16 - darunter);
     const verfuegbarB = Math.min(el.clientWidth || breite, 480);
     const massstab = Math.min(verfuegbarB / breite, verfuegbarH / hoehe);
     const dpr = window.devicePixelRatio || 1;

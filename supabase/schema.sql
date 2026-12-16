@@ -235,7 +235,8 @@ begin
   end if;
 
   if sp.status = 'runde' then
-    dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000 else 600000 end;
+    dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000
+      else 28000 * (select count(*) from public.teilnahmen where spiel_id = p_spiel) end; -- Zeichnen: jeder malt einmal
     select count(*) filter (where e.spieler_id is null), max(e.am) into fehlen, letztes
     from public.teilnahmen t
     left join public.ergebnisse e

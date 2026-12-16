@@ -98,8 +98,9 @@ Ein gemeinsames Spiel: Einer malt, alle anderen raten.
 1. Ein Wichtel ist Zeichner und bekommt einen Begriff, z. B. „Schneemann“.
 2. Er hat **20 Sekunden** zum Malen.
 3. Die anderen sehen das Bild live auf ihrem Handy entstehen.
-4. Die Rater sehen **vier Antwortmöglichkeiten**: den richtigen Begriff und drei ähnliche
-   (z. B. Schneemann, Rentier, Tannenbaum, Engel).
+4. Die Rater sehen **sechs Antwortmöglichkeiten**: den richtigen Begriff und fünf ähnliche
+   (z. B. Schneemann, Weihnachtsmann, Engel, Wichtel, Pinguin, Lebkuchenmann). Der Zeichner sieht sie
+   auch, sein Begriff ist markiert. So kann er gezielt malen, was den Unterschied macht.
 5. Jeder Rater hat **genau einen Tipp** pro Zug.
    - Richtig: Punkte, und je schneller, desto mehr.
    - Falsch: für diesen Zug raus.
@@ -109,6 +110,21 @@ Ein gemeinsames Spiel: Einer malt, alle anderen raten.
 
 **Begriffe:** Wegen der 20 Sekunden nur Dinge, die sich schnell zeichnen lassen, z. B. Stern, Mütze,
 Kerze, Schneemann, Tannenbaum.
+
+**So ist es umgesetzt** (eigene Festlegungen, bitte prüfen)
+
+- Ein Zug dauert 28 Sekunden: 4 Sekunden Ansage, 20 Sekunden Malen, 4 Sekunden Auflösung. Eine Runde
+  mit 8 Wichteln dauert also knapp 4 Minuten. Vorgeschlagen ist deshalb eine Runde statt drei.
+- Ein richtiger Tipp bringt 50 bis 100 Punkte, je nach Tempo. Der Zeichner bekommt 100 Punkte, wenn
+  alle richtig raten, sonst anteilig.
+- Ob der eigene Tipp stimmt, sieht man sofort. Den richtigen Begriff verrät erst die Auflösung.
+- Gemalt wird mit dem Finger in fünf Farben, „Leeren“ wischt das Blatt ab.
+- Es gibt zwölf Gruppen mit je sechs Begriffen (`js/begriffe.js`). Pro Zug kommt eine Gruppe dran, und
+  ihre Begriffe sind die Antworten, jedes Mal neu gemischt. Die Gruppennamen werden nicht angezeigt.
+- Eine Gruppe kommt erst wieder, wenn alle zwölf dran waren, und nie zweimal direkt hintereinander.
+  Kein Begriff ist in einem Spiel zweimal die Lösung.
+- Die Striche gehen gebündelt einmal pro Sekunde an die anderen und werden dort mit 1,3 Sekunden
+  Verzug flüssig abgespielt.
 
 ## Minispiel 2: Grinch-Schneeballjagd
 
@@ -153,8 +169,9 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
   auch zwei Spuren weit zu wechseln.
 - Spurwechsel per Wischen, zusätzlich per Tippen auf die linke oder rechte Hälfte.
 - Auf der Strecke ist nur das eigene Rentier zu sehen. Wo die anderen sind, zeigt oben eine Leiste
-  mit den Wichteln, dazu der eigene Platz. Jedes Handy schickt seinen Stand alle drei Sekunden und
-  sofort im Ziel. Dazwischen rechnet die Leiste mit dem letzten Tempo weiter.
+  mit den Wichteln, dazu der eigene Platz. Die Leiste rechnet
+  alle mit normalem Tempo voraus. Ein Handy meldet sich nur, wenn es davon abweicht, etwa nach einem
+  Sturz oder Päckchen, sonst alle zehn Sekunden und sofort im Ziel.
 - Auf dem Rentier reitet der eigene Wichtel, von hinten zu sehen, mit seiner Mütze und seinen Farben.
 - Wer im Ziel ist, sieht weiter zu, bis alle durch sind.
 - Bei mehreren Runden zählt die **Gesamtzeit**. Wer nach 60 Sekunden nicht im Ziel ist, bekommt eine
@@ -235,8 +252,8 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 
 | Spiel              | Was live übertragen wird                     |
 |--------------------|----------------------------------------------|
-| Zeichnen und Raten | Die Striche des Zeichners, an alle Rater     |
-| Rentierrennen      | Der Fortschritt, alle drei Sekunden          |
+| Zeichnen und Raten | Die Striche des Zeichners und die Tipps      |
+| Rentierrennen      | Der Fortschritt, wenn er vom Erwarteten abweicht |
 | Schneeballjagd     | Nichts, nur das Ergebnis am Ende             |
 
 **Worauf man achten muss**

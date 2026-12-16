@@ -7,7 +7,7 @@
 // Tabs nicht gegenseitig, wenn sie gleichzeitig schreiben.
 
 import { MAX_SPIELER, naechsterSchritt, ueberfaellig } from '../regeln.js';
-import { minispiel as minispielNach } from '../games/index.js';
+import { rundenDauer } from '../games/index.js';
 import { rangliste, ranglistenAuszug } from '../wertung.js';
 import { jetzt } from '../uhr.js';
 
@@ -165,7 +165,7 @@ export const lokalesBackend = {
   async spielWeiterschalten(spielId) {
     const { spiel, ergebnisse } = await this.spielStand(spielId);
     if (!spiel || !spiel.spieler.includes(meineId)) return false;
-    if (!ueberfaellig(spiel, minispielNach(spiel.minispiel).dauer, ergebnisse, jetzt())) return false;
+    if (!ueberfaellig(spiel, rundenDauer(spiel), ergebnisse, jetzt())) return false;
     await this.spielAendern(spielId, { ...naechsterSchritt(spiel, jetzt()), hostId: meineId });
     return true;
   },
