@@ -1,7 +1,8 @@
-// Rangliste: Geschenke über den ganzen Abend.
+// Rangliste: Geschenke über den ganzen Abend. Gezeigt werden die ersten 50 und man selbst.
 
 import { h, wichtelBild, faktenChips, geschenkIcon } from '../ui.js';
-import { rangliste } from '../wertung.js';
+
+export const TAKT_MS = 20000;
 
 export function anzeigen(wurzel, ctx) {
   const liste = h('ol', { class: 'liste', 'aria-label': 'Rangliste' });
@@ -14,9 +15,13 @@ export function anzeigen(wurzel, ctx) {
     liste,
   ));
 
+  let gezeigt = null;
+
   async function aktualisiere() {
-    const [spieler, spiele, ergebnisse] = await Promise.all([ctx.backend.alleSpieler(), ctx.backend.alleSpiele(), ctx.backend.ergebnisse()]);
-    const zeilen = rangliste(spieler, spiele, ergebnisse);
+    const zeilen = await ctx.backend.rangliste();
+    const stand = JSON.stringify(zeilen);
+    if (stand === gezeigt) return;
+    gezeigt = stand;
     liste.replaceChildren(...zeilen.map((z) => h('li', { class: `zeile ${z.spieler.id === ctx.profil.id ? 'zeile-ich' : ''}` },
       h('span', { class: `platz ${z.platz === 1 && z.geschenke > 0 ? 'platz-1' : ''}` }, `${z.platz}.`),
       wichtelBild(z.spieler, 48),
@@ -28,6 +33,5 @@ export function anzeigen(wurzel, ctx) {
     )));
   }
 
-  aktualisiere();
-  return ctx.backend.beobachten(aktualisiere);
+  return aktualisiere;
 }

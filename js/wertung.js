@@ -46,6 +46,11 @@ export function rangliste(spieler, spiele, ergebnisse) {
   return zeilen;
 }
 
+// Die ersten 50 und man selbst, wie die Funktion rangliste in supabase/schema.sql.
+export function ranglistenAuszug(zeilen, ich) {
+  return zeilen.filter((z, i) => i < 50 || z.spieler.id === ich);
+}
+
 // Persönliche Statistik eines Spielers.
 export function statistik(spielerId, spiele, ergebnisse) {
   const beendet = spiele.filter((s) => s.status === 'beendet' && s.spieler.includes(spielerId));

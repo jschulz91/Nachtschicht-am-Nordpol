@@ -1,4 +1,4 @@
-// Lokales Ersatz-Backend, bis Supabase da ist.
+// Lokales Ersatz-Backend zum Testen ohne Internet (?backend=lokal).
 // Speichert alles im localStorage des Browsers und meldet Änderungen per BroadcastChannel an
 // die anderen Tabs. So spielen mehrere Tabs auf einem Rechner gegeneinander.
 //
@@ -6,12 +6,15 @@
 // Supabase-Tabellen spieler, spiele, teilnahmen und ergebnisse. Dadurch überschreiben sich
 // Tabs nicht gegenseitig, wenn sie gleichzeitig schreiben.
 
-import { MAX_SPIELER } from '../regeln.js';
+import { MAX_SPIELER, naechsterSchritt, ueberfaellig } from '../regeln.js';
+import { minispiel as minispielNach } from '../games/index.js';
+import { rangliste, ranglistenAuszug } from '../wertung.js';
 import { jetzt } from '../uhr.js';
 
 const PRAEFIX = 'nan1:';
 const aenderungen = new BroadcastChannel('nan-db');
 const beobachter = new Set();
+let meineId = null; // aus der Anmeldung, zählt nur für diesen Tab
 
 function melde() {
   for (const cb of beobachter) cb();
@@ -55,6 +58,11 @@ function mitSpielern(spiel, teilnahmen) {
   return { ...spiel, spieler: ids };
 }
 
+function alleSpiele() {
+  const teilnahmen = alle('teilnahme');
+  return alle('spiel').map((s) => mitSpielern(s, teilnahmen));
+}
+
 export const lokalesBackend = {
   // Nichts zu verbinden. Die Spieler-ID entsteht bei der Anmeldung im Browser.
   async start() {
@@ -66,12 +74,36 @@ export const lokalesBackend = {
   },
 
   async spielerSpeichern({ id, name, fakten, seed }) {
+    meineId = id;
     schreibe(`spieler:${id}`, { id, name, fakten, seed });
     geaendert();
   },
 
-  async alleSpieler() {
-    return alle('spieler');
+  async offeneSpiele(seit) {
+    const spiele = alleSpiele().filter((s) => (s.status === 'lobby' && s.erstelltAm >= seit)
+      || (s.spieler.includes(meineId) && ['lobby', 'runde', 'rundenende'].includes(s.status)));
+    const leiter = new Set(spiele.map((s) => s.hostId));
+    return { spiele, spieler: alle('spieler').filter((s) => leiter.has(s.id)) };
+  },
+
+  async spielStand(spielId) {
+    const spiel = await this.spiel(spielId);
+    if (!spiel) return { spiel: null, spieler: [], ergebnisse: [] };
+    return {
+      spiel,
+      spieler: alle('spieler').filter((s) => spiel.spieler.includes(s.id)),
+      ergebnisse: alle('ergebnis').filter((e) => e.spielId === spielId),
+    };
+  },
+
+  async meineSpiele() {
+    const spiele = alleSpiele().filter((s) => s.status === 'beendet' && s.spieler.includes(meineId));
+    const ids = new Set(spiele.map((s) => s.id));
+    return { spiele, ergebnisse: alle('ergebnis').filter((e) => ids.has(e.spielId)) };
+  },
+
+  async rangliste() {
+    return ranglistenAuszug(rangliste(alle('spieler'), alleSpiele(), alle('ergebnis')), meineId);
   },
 
   async spielEroeffnen({ hostId, minispiel, runden }) {
@@ -130,9 +162,12 @@ export const lokalesBackend = {
     return spiel ? mitSpielern(spiel, alle('teilnahme')) : null;
   },
 
-  async alleSpiele() {
-    const teilnahmen = alle('teilnahme');
-    return alle('spiel').map((s) => mitSpielern(s, teilnahmen));
+  async spielWeiterschalten(spielId) {
+    const { spiel, ergebnisse } = await this.spielStand(spielId);
+    if (!spiel || !spiel.spieler.includes(meineId)) return false;
+    if (!ueberfaellig(spiel, minispielNach(spiel.minispiel).dauer, ergebnisse, jetzt())) return false;
+    await this.spielAendern(spielId, { ...naechsterSchritt(spiel, jetzt()), hostId: meineId });
+    return true;
   },
 
   async ergebnisEintragen({ spielId, spielerId, runde, punkte, details }) {
@@ -140,11 +175,6 @@ export const lokalesBackend = {
     if (lies(schluessel)) return;
     schreibe(schluessel, { spielId, spielerId, runde, punkte, details, am: jetzt() });
     geaendert();
-  },
-
-  async ergebnisse(spielId) {
-    const liste = alle('ergebnis');
-    return spielId ? liste.filter((e) => e.spielId === spielId) : liste;
   },
 
   // Ruft cb bei jeder Änderung auf, egal in welchem Tab. Gibt eine Abmeldefunktion zurück.

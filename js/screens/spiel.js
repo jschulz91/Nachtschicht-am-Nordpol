@@ -3,14 +3,11 @@
 
 import { h, wichtelBild, faktenChips, geschenkIcon, warten } from '../ui.js';
 import { minispiel } from '../games/index.js';
-import { MAX_SPIELER, MIN_SPIELER } from '../regeln.js';
+import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, ZWISCHENSTAND_MS, naechsteRunde, naechsterSchritt, ueberfaellig } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 import { platzierung } from '../wertung.js';
-import { zufallsStartwert } from '../rng.js';
 
-const COUNTDOWN_MS = 5000;
-const ZWISCHENSTAND_MS = 6000;
-const NACHFRIST_MS = 8000; // so lange wartet der Spielleiter höchstens auf fehlende Ergebnisse
+const UEBERNAHME_PAUSE_MS = 3000; // Abstand zwischen zwei Versuchen, ein hängendes Spiel weiterzuschalten
 
 export function anzeigen(wurzel, ctx, { id }) {
   const { backend, profil } = ctx;
@@ -20,27 +17,41 @@ export function anzeigen(wurzel, ctx, { id }) {
   let ergebnisse = [];
   let schluessel = null;
   let phase = null;
-  let laedt = false;
+  let laedt = null;
+  let geladen = false;
   let nochmal = false;
-  let spielleiterSchreibt = false;
+  let schreibt = false;
+  let naechsteUebernahme = 0;
+  let beendet = false; // Bildschirm verlassen
 
   const ich = () => profil.id;
   const istSpielleiter = () => spiel && spiel.hostId === ich();
   const m = () => minispiel(spiel.minispiel);
   const hatErgebnis = (spielerId, runde) => ergebnisse.some((e) => e.spielerId === spielerId && e.runde === runde);
 
-  async function lade() {
-    if (laedt) { nochmal = true; return; }
-    laedt = true;
-    do {
-      nochmal = false;
-      const [s, alle, er] = await Promise.all([backend.spiel(id), backend.alleSpieler(), backend.ergebnisse(id)]);
-      spiel = s;
-      spielerNachId = new Map(alle.map((x) => [x.id, x]));
-      ergebnisse = er;
-    } while (nochmal);
-    laedt = false;
-    zeige();
+  // Lädt den Stand neu. Läuft schon ein Ladevorgang, hängt sich der Aufruf mit einer weiteren
+  // Runde daran, damit danach sicher der neueste Stand da ist.
+  function lade() {
+    nochmal = true;
+    if (!laedt) laedt = ladeSchleife().finally(() => { laedt = null; });
+    return laedt;
+  }
+
+  async function ladeSchleife() {
+    try {
+      while (nochmal && !beendet) {
+        nochmal = false;
+        const stand = await backend.spielStand(id);
+        spiel = stand.spiel;
+        spielerNachId = new Map(stand.spieler.map((x) => [x.id, x]));
+        ergebnisse = stand.ergebnisse;
+        geladen = true;
+      }
+    } catch (e) {
+      // Netz kurz weg: Der letzte Stand bleibt stehen, der nächste Takt lädt neu.
+      console.warn('Spielstand nicht geladen:', e.message);
+    }
+    if (geladen && !beendet) zeige();
   }
 
   function phasenSchluessel() {
@@ -72,38 +83,62 @@ export function anzeigen(wurzel, ctx, { id }) {
     if (phase && phase.aktualisiere) phase.aktualisiere();
   }
 
-  // Übergänge, die nur der Spielleiter auslöst.
-  async function spielleiterSchritt() {
-    if (!istSpielleiter() || spielleiterSchreibt) return;
+  // Den Ablauf schaltet der Spielleiter weiter. Reagiert sein Handy nicht mehr, springt ein
+  // anderes ein und übernimmt die Rolle.
+  async function ablaufSchritt() {
+    if (schreibt || !spiel.spieler.includes(ich())) return;
     const jetzt = uhrJetzt();
-    let aenderung = null;
-    if (spiel.status === 'runde') {
-      const alleFertig = spiel.spieler.every((sid) => hatErgebnis(sid, spiel.runde));
-      if (alleFertig || jetzt > spiel.startAt + m().dauer + NACHFRIST_MS) {
-        aenderung = spiel.runde >= spiel.runden
-          ? { status: 'beendet', beendetAm: jetzt }
-          : { status: 'rundenende', rundenendeAt: jetzt };
-      }
-    } else if (spiel.status === 'rundenende' && jetzt > spiel.rundenendeAt + ZWISCHENSTAND_MS) {
-      aenderung = naechsteRunde();
+    let schreiben = null;
+    if (istSpielleiter()) {
+      if (spielleiterIstDran(jetzt)) schreiben = () => backend.spielAendern(spiel.id, naechsterSchritt(spiel, jetzt));
+    } else if (jetzt >= naechsteUebernahme && ueberfaellig(spiel, m().dauer, ergebnisse, jetzt)) {
+      naechsteUebernahme = jetzt + UEBERNAHME_PAUSE_MS;
+      schreiben = () => backend.spielWeiterschalten(spiel.id);
     }
-    if (!aenderung) return;
-    spielleiterSchreibt = true;
+    if (!schreiben) return;
+    schreibt = true;
     try {
-      await backend.spielAendern(spiel.id, aenderung);
+      await schreiben();
+      await lade();
     } catch (e) {
       console.warn('Spielstand nicht gespeichert, nächster Versuch gleich:', e.message);
     } finally {
-      spielleiterSchreibt = false;
+      schreibt = false;
     }
   }
 
-  function naechsteRunde() {
-    return { status: 'runde', runde: spiel.runde + 1, startwert: zufallsStartwert(), startAt: uhrJetzt() + COUNTDOWN_MS, rundenendeAt: null };
+  function spielleiterIstDran(jetzt) {
+    if (spiel.status === 'runde') {
+      const alleFertig = spiel.spieler.every((sid) => hatErgebnis(sid, spiel.runde));
+      return alleFertig || jetzt > spiel.startAt + m().dauer + NACHFRIST_MS;
+    }
+    return spiel.status === 'rundenende' && jetzt > spiel.rundenendeAt + ZWISCHENSTAND_MS;
   }
 
   function rundenText() {
     return `Runde ${spiel.runde} von ${spiel.runden}`;
+  }
+
+  const fehler = h('p', { class: 'fehler fehler-kompakt', role: 'alert' });
+
+  async function starten() {
+    fehler.textContent = '';
+    try {
+      await backend.spielAendern(spiel.id, naechsteRunde(spiel, uhrJetzt()));
+      await lade();
+    } catch (e) {
+      fehler.textContent = e.message;
+    }
+  }
+
+  async function verlassen() {
+    fehler.textContent = '';
+    try {
+      await backend.spielVerlassen(spiel.id, ich());
+      ctx.gehe('start');
+    } catch (e) {
+      fehler.textContent = e.message;
+    }
   }
 
   const ergebnisseVon = (spielerId) => ergebnisse.filter((e) => e.spielerId === spielerId);
@@ -154,6 +189,7 @@ export function anzeigen(wurzel, ctx, { id }) {
           h('p', { class: 'leise' }, `${spiel.runden} ${spiel.runden === 1 ? 'Runde' : 'Runden'}. ${m().anleitung}`),
         ),
         h('section', { class: 'stapel' }, titel, liste),
+        fehler,
         aktion,
       ));
 
@@ -168,13 +204,13 @@ export function anzeigen(wurzel, ctx, { id }) {
                 type: 'button',
                 class: 'knopf knopf-gold knopf-breit',
                 disabled: !genug,
-                onclick: async () => { await backend.spielAendern(spiel.id, naechsteRunde()); },
+                onclick: starten,
               }, 'Start'),
               genug ? null : h('p', { class: 'leise klein', style: 'text-align:center' }, `Ab ${MIN_SPIELER} Wichteln kannst du starten.`),
               h('button', {
                 type: 'button',
                 class: 'knopf knopf-leise',
-                onclick: async () => { await backend.spielVerlassen(spiel.id, ich()); ctx.gehe('start'); },
+                onclick: verlassen,
               }, 'Spiel abbrechen'),
             ].filter(Boolean));
           } else if (!aktion.childElementCount) {
@@ -184,7 +220,7 @@ export function anzeigen(wurzel, ctx, { id }) {
               h('button', {
                 type: 'button',
                 class: 'knopf knopf-leise',
-                onclick: async () => { await backend.spielVerlassen(spiel.id, ich()); ctx.gehe('start'); },
+                onclick: verlassen,
               }, 'Verlassen'),
             );
           }
@@ -223,6 +259,7 @@ export function anzeigen(wurzel, ctx, { id }) {
         spieler: spiel.spieler.map((sid) => spielerNachId.get(sid)).filter(Boolean),
         fertig: async ({ punkte, details }) => {
           await backend.ergebnisEintragen({ spielId: spiel.id, spielerId: ich(), runde, punkte, details });
+          lade();
         },
       });
       return { aufraeumen: abbauen };
@@ -301,15 +338,16 @@ export function anzeigen(wurzel, ctx, { id }) {
     },
   };
 
-  const abmelden = backend.beobachten(lade);
+  const abmelden = backend.beobachten(lade, { spielId: id });
   const takt = setInterval(() => {
     if (!spiel) return;
     zeige();
-    spielleiterSchritt();
+    ablaufSchritt();
   }, 200);
   lade();
 
   return () => {
+    beendet = true;
     clearInterval(takt);
     abmelden();
     if (phase && phase.aufraeumen) phase.aufraeumen();

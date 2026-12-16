@@ -1,4 +1,5 @@
 // Startseite: eigener Wichtel, Spiel eröffnen, offenen Spielen beitreten.
+// Eine Seite im Karussell: anzeigen() gibt die Funktion zurück, die den Inhalt auffrischt.
 
 import { h, wichtelBild, faktenChips } from '../ui.js';
 import { minispiel } from '../games/index.js';
@@ -6,6 +7,8 @@ import { MAX_SPIELER } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 
 const OFFEN_HOECHSTENS = 3 * 60 * 60 * 1000; // ältere Lobbys gelten als verwaist
+
+export const TAKT_MS = 5000;
 
 export function anzeigen(wurzel, ctx) {
   const { profil, backend } = ctx;
@@ -40,13 +43,18 @@ export function anzeigen(wurzel, ctx) {
     }
   }
 
+  let gezeigt = null;
+
   async function aktualisiere() {
-    const [spiele, spieler] = await Promise.all([backend.alleSpiele(), backend.alleSpieler()]);
+    const { spiele, spieler } = await backend.offeneSpiele(uhrJetzt() - OFFEN_HOECHSTENS);
+    // Nur neu zeichnen, wenn sich etwas geändert hat, sonst geht ein Tipp auf „Beitreten“ verloren.
+    const stand = JSON.stringify([spiele, spieler]);
+    if (stand === gezeigt) return;
+    gezeigt = stand;
     const spielerNachId = new Map(spieler.map((s) => [s.id, s]));
-    const jetzt = uhrJetzt();
-    const meine = spiele.filter((s) => s.spieler.includes(profil.id) && !['beendet', 'abgebrochen'].includes(s.status));
+    const meine = spiele.filter((s) => s.spieler.includes(profil.id));
     const offen = spiele
-      .filter((s) => s.status === 'lobby' && !s.spieler.includes(profil.id) && jetzt - s.erstelltAm < OFFEN_HOECHSTENS)
+      .filter((s) => !s.spieler.includes(profil.id))
       .sort((a, b) => b.erstelltAm - a.erstelltAm);
 
     const zeilen = [];
@@ -60,8 +68,7 @@ export function anzeigen(wurzel, ctx) {
     liste.replaceChildren(...(zeilen.length ? zeilen : [h('div', { class: 'karte leer' }, 'Gerade ist kein Spiel offen. Eröffne doch eins!')]));
   }
 
-  aktualisiere();
-  return backend.beobachten(aktualisiere);
+  return aktualisiere;
 }
 
 // Eine Zeile pro Spiel, mit dem Wichtel des Spielleiters, damit man „Annas Spiel“ sofort findet.

@@ -4,13 +4,11 @@ import { backend } from './backend/index.js';
 import { ladeProfil, speichereProfil } from './profil.js';
 import { h, warten } from './ui.js';
 import * as anmeldung from './screens/anmeldung.js';
-import * as start from './screens/start.js';
 import * as eroeffnen from './screens/eroeffnen.js';
 import * as spiel from './screens/spiel.js';
-import * as rangliste from './screens/rangliste.js';
-import * as statistik from './screens/statistik.js';
+import * as karussell from './screens/karussell.js';
 
-const BILDSCHIRME = { anmeldung, start, eroeffnen, spiel, rangliste, statistik };
+const BILDSCHIRME = { anmeldung, eroeffnen, spiel };
 
 const wurzel = document.getElementById('app');
 const kopf = document.querySelector('.kopf');
@@ -18,16 +16,17 @@ let aufraeumen = null;
 
 const ctx = { backend, profil: null, gehe };
 
+// Start, Rangliste, Statistik und Einladen liegen nebeneinander im Karussell, der Rest ersetzt es.
 function gehe(name, parameter = {}) {
+  const imKarussell = karussell.SEITEN.includes(name);
+  if (imKarussell && aufraeumen && aufraeumen.zeigeSeite) { aufraeumen.zeigeSeite(name); return; }
   if (aufraeumen) { aufraeumen(); aufraeumen = null; }
   wurzel.replaceChildren();
-  document.body.dataset.modus = name === 'spiel' ? 'spiel' : '';
+  document.body.dataset.modus = imKarussell ? 'karussell' : name === 'spiel' ? 'spiel' : '';
   kopf.hidden = !ctx.profil;
-  for (const link of kopf.querySelectorAll('.navi a')) {
-    if (link.dataset.ziel === name) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
-  aufraeumen = BILDSCHIRME[name].anzeigen(wurzel, ctx, parameter) || null;
+  aufraeumen = imKarussell
+    ? karussell.anzeigen(wurzel, ctx, { seite: name, navi: kopf.querySelector('.navi') })
+    : BILDSCHIRME[name].anzeigen(wurzel, ctx, parameter) || null;
   window.scrollTo(0, 0);
 }
 
@@ -63,8 +62,8 @@ async function starte() {
     if (!ctx.profil) { gehe('anmeldung'); return; }
     await backend.spielerSpeichern(ctx.profil);
     // Wer mitten in einem Spiel neu lädt, landet wieder darin.
-    const spiele = await backend.alleSpiele();
-    const laufend = spiele.find((s) => s.spieler.includes(ctx.profil.id) && !['beendet', 'abgebrochen'].includes(s.status));
+    const { spiele } = await backend.offeneSpiele(Date.now());
+    const laufend = spiele.find((s) => s.spieler.includes(ctx.profil.id));
     if (laufend) gehe('spiel', { id: laufend.id });
     else gehe('start');
   } catch (fehler) {

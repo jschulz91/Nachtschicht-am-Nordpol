@@ -91,17 +91,75 @@ a:hover { color: var(--gold-hell); }
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-.navi { display: flex; gap: 4px; }
+/* Die Reiter über dem Karussell. Der goldene Strich wandert beim Wischen mit (karussell.js). */
+.navi {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border-bottom: 1px solid var(--linie);
+}
 .navi a {
   color: var(--text-leise);
   text-decoration: none;
-  font-size: 14px;
-  padding: 10px 10px;
-  border-radius: 999px;
+  font-size: 15px;
+  line-height: 20px;
+  padding: 12px 4px;
+  border-radius: 8px;
+  transition: color 0.2s;
 }
-.navi a:hover { color: var(--text); }
-.navi a[aria-current="page"] { color: var(--text); background: var(--flaeche); }
+.navi a:hover, .navi a[aria-current="page"] { color: var(--text); }
+.navi-strich {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100px;
+  height: 2px;
+  background: var(--gold);
+  transform-origin: 0 50%;
+  opacity: 0;
+}
+body[data-modus="karussell"] .navi-strich { opacity: 1; }
 body[data-modus="spiel"] .navi { display: none; }
+
+/* Karussell: vier Seiten nebeneinander, jede scrollt für sich */
+body[data-modus="karussell"] {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+body[data-modus="karussell"] .kopf { width: 100%; flex-shrink: 0; }
+body[data-modus="karussell"] main { flex: 1; width: 100%; min-height: 0; max-width: none; padding: 0; }
+.karussell {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.karussell::-webkit-scrollbar { display: none; }
+.seite {
+  flex: 0 0 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.seite-inhalt {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 24px 20px calc(48px + env(safe-area-inset-bottom));
+}
+
+/* Einladen */
+.qr { align-self: center; width: min(100%, 300px); padding: 24px; border-radius: var(--radius); background: var(--text); line-height: 0; }
+.qr img { display: block; width: 100%; height: auto; }
+.adresse { text-align: center; overflow-wrap: anywhere; }
 
 /* Inhalt */
 main {

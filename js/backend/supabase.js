@@ -2,7 +2,9 @@
 // miteinander spielen. Tabellen und Regeln stehen in supabase/schema.sql.
 //
 // - Jedes Handy meldet sich anonym an. Die Kennung der Anmeldung ist zugleich die Spieler-ID.
-// - Änderungen an den Tabellen kommen per Realtime (Postgres Changes) an.
+// - Änderungen am eigenen Spiel kommen per Realtime (Postgres Changes) an. Nur wer in einem Spiel
+//   ist, hält eine Realtime-Verbindung. Alle anderen Bildschirme laden in festem Takt nach, damit
+//   auch bei ein paar hundert Handys nicht jede Änderung an alle geht.
 // - Live-Daten im Spiel (Rennfortschritt, Zeichenstriche) gehen per Broadcast, ohne Datenbank.
 // - Falls Realtime hakt, wird zur Sicherheit regelmäßig neu geladen.
 
@@ -11,15 +13,13 @@ import { uhrStellen } from '../uhr.js';
 
 const slot = new URLSearchParams(location.search).get('slot');
 const SEITE = 1000; // so viele Zeilen liefert Supabase höchstens auf einmal
-const TABELLEN = ['spieler', 'spiele', 'teilnahmen', 'ergebnisse'];
-const NACHLADEN_VERBUNDEN_MS = 20000;
-const NACHLADEN_GETRENNT_MS = 4000;
+const TAKT_SPIEL_MS = 6000;
+const TAKT_SPIEL_GETRENNT_MS = 3000;
+const SPALTEN_SPIELER = 'id, name, fakten, seed';
+const LAUFEND = ['lobby', 'runde', 'rundenende'];
 
 let client = null;
 let meineId = null;
-let realtimeVerbunden = false;
-let zuletztGeladen = 0;
-const beobachter = new Set();
 
 // --- Hilfen -------------------------------------------------------------------------------------
 
@@ -136,38 +136,11 @@ async function uhrAbgleichen() {
   if (beste) uhrStellen(Math.round(beste.versatz));
 }
 
-let meldeTimer = null;
-function melde() {
-  clearTimeout(meldeTimer);
-  meldeTimer = setTimeout(() => {
-    zuletztGeladen = Date.now();
-    for (const cb of beobachter) cb();
-  }, 120);
-}
-
-function aenderungenAbonnieren() {
-  const kanal = client.channel('nan-db');
-  for (const table of TABELLEN) {
-    kanal.on('postgres_changes', { event: '*', schema: 'public', table }, melde);
-  }
-  kanal.subscribe((status) => {
-    const vorher = realtimeVerbunden;
-    realtimeVerbunden = status === 'SUBSCRIBED';
-    // Nach einer Unterbrechung könnte etwas verpasst worden sein.
-    if (realtimeVerbunden && !vorher) melde();
-    if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Realtime:', status);
-  });
-
-  setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
-    const abstand = realtimeVerbunden ? NACHLADEN_VERBUNDEN_MS : NACHLADEN_GETRENNT_MS;
-    if (Date.now() - zuletztGeladen >= abstand) melde();
-  }, 1000);
-
+// Holt die Uhr nach, wenn das Handy länger geschlafen hat.
+function uhrNachSchlafStellen() {
   let verstecktSeit = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { verstecktSeit = Date.now(); return; }
-    melde();
     if (verstecktSeit && Date.now() - verstecktSeit > 60000) uhrAbgleichen();
   });
 }
@@ -185,6 +158,8 @@ export const supabaseBackend = {
         autoRefreshToken: true,
         detectSessionInUrl: false,
       },
+      // Nach dem Spiel bald trennen: Der Gratis-Tarif erlaubt 200 Verbindungen gleichzeitig.
+      realtime: { disconnectOnEmptyChannelsAfterMs: 5000 },
     });
     const { data } = await client.auth.getSession();
     let session = data && data.session;
@@ -195,7 +170,7 @@ export const supabaseBackend = {
     }
     meineId = session.user.id;
     await uhrAbgleichen();
-    aenderungenAbonnieren();
+    uhrNachSchlafStellen();
     return meineId;
   },
 
@@ -207,9 +182,51 @@ export const supabaseBackend = {
     await schreiben(() => client.from('spieler').upsert({ id: meineId, name, fakten, seed }));
   },
 
-  async alleSpieler() {
-    const zeilen = await alleZeilen(() => client.from('spieler').select('id, name, fakten, seed').order('id'));
-    return zeilen.map(spielerAus);
+  // Offene Lobbys ab einem Zeitpunkt und die eigenen laufenden Spiele, dazu die Spielleiter.
+  async offeneSpiele(seit) {
+    const mitLeiter = `*, teilnahmen(spieler_id, am), leiter:spieler!host_id(${SPALTEN_SPIELER})`;
+    const [offen, meine] = await Promise.all([
+      alleZeilen(() => client.from('spiele').select(mitLeiter).eq('status', 'lobby').gte('erstellt_am', Math.round(seit)).order('erstellt_am').order('id')),
+      alleZeilen(() => client.from('teilnahmen').select(`spiele!inner(${mitLeiter})`).eq('spieler_id', meineId).in('spiele.status', LAUFEND).order('spiel_id')),
+    ]);
+    const nachId = new Map([...offen, ...meine.map((z) => z.spiele)].map((z) => [z.id, z]));
+    const zeilen = [...nachId.values()];
+    return {
+      spiele: zeilen.map(spielAus),
+      spieler: zeilen.filter((z) => z.leiter).map((z) => spielerAus(z.leiter)),
+    };
+  },
+
+  // Alles zu einem Spiel in einer Anfrage.
+  async spielStand(spielId) {
+    const { data, error } = await client.from('spiele')
+      .select(`*, teilnahmen(spieler_id, am, spieler(${SPALTEN_SPIELER})), ergebnisse(*)`)
+      .eq('id', spielId).maybeSingle();
+    if (error) throw alsFehler(error);
+    if (!data) return { spiel: null, spieler: [], ergebnisse: [] };
+    return {
+      spiel: spielAus(data),
+      spieler: data.teilnahmen.map((t) => spielerAus(t.spieler)),
+      ergebnisse: data.ergebnisse.map(ergebnisAus),
+    };
+  },
+
+  // Die eigenen beendeten Spiele mit allen Ergebnissen, für die Statistik.
+  async meineSpiele() {
+    const zeilen = await alleZeilen(() => client.from('teilnahmen')
+      .select('spiele!inner(*, teilnahmen(spieler_id, am), ergebnisse(*))')
+      .eq('spieler_id', meineId).eq('spiele.status', 'beendet').order('spiel_id'));
+    return {
+      spiele: zeilen.map((z) => spielAus(z.spiele)),
+      ergebnisse: zeilen.flatMap((z) => z.spiele.ergebnisse.map(ergebnisAus)),
+    };
+  },
+
+  // Die ersten 50 und man selbst, fertig sortiert.
+  async rangliste() {
+    const { data, error } = await client.rpc('rangliste');
+    if (error) throw alsFehler(error);
+    return data.map((z) => ({ spieler: spielerAus(z), geschenke: Number(z.geschenke), platz: Number(z.platz) }));
   },
 
   async spielEroeffnen({ minispiel, runden }) {
@@ -242,9 +259,11 @@ export const supabaseBackend = {
     return data ? spielAus(data) : null;
   },
 
-  async alleSpiele() {
-    const zeilen = await alleZeilen(() => client.from('spiele').select('*, teilnahmen(spieler_id, am)').order('erstellt_am').order('id'));
-    return zeilen.map(spielAus);
+  // Springt ein, wenn der Spielleiter ausfällt. Ob das Spiel hängt, prüft die Datenbank.
+  async spielWeiterschalten(spielId) {
+    const { data, error } = await client.rpc('spiel_weiterschalten', { p_spiel: spielId });
+    if (error) throw alsFehler(error);
+    return data;
   },
 
   // Doppelt eingetragen ist kein Fehler: Dann ist das Ergebnis schon da, etwa weil die Antwort
@@ -257,19 +276,54 @@ export const supabaseBackend = {
     }
   },
 
-  async ergebnisse(spielId) {
-    const zeilen = await alleZeilen(() => {
-      let abfrage = client.from('ergebnisse').select('*');
-      if (spielId) abfrage = abfrage.eq('spiel_id', spielId);
-      return abfrage.order('spiel_id').order('spieler_id').order('runde');
-    });
-    return zeilen.map(ergebnisAus);
-  },
+  // Ruft cb in festem Takt auf, solange die Seite sichtbar ist. Mit spielId zusätzlich sofort,
+  // wenn sich an diesem Spiel etwas ändert. Gibt eine Abmeldefunktion zurück.
+  beobachten(cb, { takt = TAKT_SPIEL_MS, spielId = null } = {}) {
+    let kanal = null;
+    let verbunden = false;
+    let zuletzt = Date.now();
+    let meldeTimer = null;
+    // Etwas Streuung, damit nicht alle Handys im selben Moment laden.
+    const streuung = 0.85 + Math.random() * 0.3;
 
-  // Ruft cb bei jeder Änderung auf. Gibt eine Abmeldefunktion zurück.
-  beobachten(cb) {
-    beobachter.add(cb);
-    return () => beobachter.delete(cb);
+    function melde() {
+      zuletzt = Date.now();
+      cb();
+    }
+    // Fasst Änderungen zusammen, die kurz hintereinander kommen.
+    function meldeGleich() {
+      if (meldeTimer) return;
+      meldeTimer = setTimeout(() => { meldeTimer = null; melde(); }, 120);
+    }
+
+    if (spielId) {
+      kanal = client.channel(`nan-spiel-${spielId}`);
+      for (const [table, spalte] of [['spiele', 'id'], ['teilnahmen', 'spiel_id'], ['ergebnisse', 'spiel_id']]) {
+        kanal.on('postgres_changes', { event: '*', schema: 'public', table, filter: `${spalte}=eq.${spielId}` }, meldeGleich);
+      }
+      kanal.subscribe((status) => {
+        const vorher = verbunden;
+        verbunden = status === 'SUBSCRIBED';
+        // Nach einer Unterbrechung könnte etwas verpasst worden sein.
+        if (verbunden && !vorher) meldeGleich();
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Realtime:', status);
+      });
+    }
+
+    const uhr = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const abstand = spielId && !verbunden ? TAKT_SPIEL_GETRENNT_MS : takt;
+      if (Date.now() - zuletzt >= abstand * streuung) melde();
+    }, 500);
+    const beiRueckkehr = () => { if (document.visibilityState === 'visible') melde(); };
+    document.addEventListener('visibilitychange', beiRueckkehr);
+
+    return () => {
+      clearInterval(uhr);
+      clearTimeout(meldeTimer);
+      document.removeEventListener('visibilitychange', beiRueckkehr);
+      if (kanal) client.removeChannel(kanal);
+    };
   },
 
   // Kanal für Live-Daten während eines Spiels. Wird nicht gespeichert.

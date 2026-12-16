@@ -16,10 +16,9 @@ einen kleinen Webserver:
 python3 -m http.server 8000
 ```
 
-Dann `http://localhost:8000/?slot=1` und `http://localhost:8000/?slot=2` in zwei Tabs öffnen.
-Jeder Tab ist ein eigener Wichtel. Solange in `js/config.js` das lokale Backend eingestellt ist,
-laufen die Daten über einen Ersatz im Browser. Mit Supabase spielen die Handys miteinander,
-siehe [Supabase einrichten](docs/supabase.md).
+Dann `http://localhost:8000/?backend=lokal&slot=1` und `http://localhost:8000/?backend=lokal&slot=2` in zwei Tabs öffnen.
+Jeder Tab ist ein eigener Wichtel. Mit `backend=lokal` bleiben die Daten im Browser, ohne den
+Zusatz geht es an das echte Supabase-Projekt, siehe [Supabase einrichten](docs/supabase.md).
 
 ## Aufbau
 
@@ -28,11 +27,12 @@ siehe [Supabase einrichten](docs/supabase.md).
 | `index.html`          | Seitengerüst                                                  |
 | `css/style.css`       | Design: Nachtblau, Gold, Schrift Outfit                       |
 | `js/app.js`           | Einstieg und Wechsel zwischen den Bildschirmen                |
-| `js/screens/`         | Anmeldung, Start, Spiel eröffnen, Spielablauf, Rangliste, Statistik |
+| `js/screens/`         | Anmeldung, Spiel eröffnen, Spielablauf und das Karussell mit Start, Rangliste, Statistik, Einladen |
 | `js/games/`           | Die Minispiele                                                |
 | `js/backend/`         | Datenzugriff: lokal im Browser oder über Supabase             |
 | `js/vendor/`          | Supabase-Bibliothek, mitgeliefert statt von einem fremden Server |
 | `supabase/schema.sql` | Tabellen, Zugriffsregeln und Funktionen für Supabase          |
 | `js/wichtel.js`       | Wichtel-Generator                                             |
 | `js/wertung.js`       | Punkte, Platzierung, Geschenke, Rangliste, Statistik          |
+| `qr.svg`              | QR-Code zur Adresse des Spiels, für die Seite „Einladen“     |
 | `js/config.js`        | Einstellungen: welches Backend, Supabase-URL und öffentlicher Schlüssel |

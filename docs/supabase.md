@@ -34,8 +34,8 @@ Jedes Handy meldet sich anonym an, ohne E-Mail oder Passwort.
 Supabase erlaubt standardmäßig nur 30 anonyme Anmeldungen pro Stunde **pro IP-Adresse**. Im
 Firmen-WLAN teilen sich oft alle Handys eine Adresse, dann wäre nach 30 Wichteln Schluss.
 
-**Authentication → Rate Limits →** das Limit für anonyme Anmeldungen auf zum Beispiel **300**
-setzen und speichern.
+**Authentication → Rate Limits →** das Limit für anonyme Anmeldungen höher setzen als die Zahl der
+Gäste, bei 400 Gästen zum Beispiel auf **1000**, und speichern.
 
 ## 5. Zugangsdaten schicken
 
@@ -55,6 +55,14 @@ Datenbank-Passwort. Damit ließen sich alle Regeln umgehen.
 
 Die beiden Werte kommen in [`js/config.js`](../js/config.js), dazu `backend: 'supabase'`.
 
+## Wie viele Handys gleichzeitig?
+
+Der kostenlose Tarif erlaubt [200 Realtime-Verbindungen und 100 Live-Nachrichten pro
+Sekunde](https://supabase.com/docs/guides/realtime/limits). Eine Verbindung hält nur, wer gerade in
+einem Spiel ist. Startseite und Rangliste laden in festem Takt nach. Ein volles Rentierrennen
+braucht rund 20 Nachrichten pro Sekunde. Wird es mehr, hakt die Live-Anzeige der anderen, die
+Ergebnisse werden trotzdem gespeichert.
+
 ## Vor der Feier: Testdaten löschen
 
 Nach dem Ausprobieren die Rangliste leeren, im **SQL Editor**:
@@ -72,4 +80,5 @@ Die Wichtel auf den Handys bleiben erhalten und tragen sich beim nächsten Öffn
 | „In Supabase ist die anonyme Anmeldung noch nicht eingeschaltet“ | Schritt 3 |
 | „Gerade melden sich sehr viele an“ | Limit aus Schritt 4 zu niedrig |
 | „Keine Verbindung zum Nordpol“ | URL oder Schlüssel in `js/config.js` prüfen. Kostenlose Projekte werden nach einer Woche ohne Nutzung pausiert: im Dashboard **Restore project** wählen. Am besten am Tag der Feier einmal das Spiel öffnen. |
+| Rangliste bleibt leer, Konsole meldet `rangliste` nicht gefunden | `schema.sql` ist veraltet: Schritt 2 wiederholen |
 | Lobby und Spielstand aktualisieren sich nur alle paar Sekunden | Realtime kommt nicht an. Das Spiel funktioniert trotzdem, es lädt zur Sicherheit regelmäßig nach. Prüfen: **Database → Publications →** `supabase_realtime` enthält die vier Tabellen. Unter **Realtime → Settings** darf „nur private Kanäle“ nicht eingeschaltet sein. |

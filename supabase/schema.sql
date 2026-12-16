@@ -8,6 +8,7 @@
 -- Row Level Security erlaubt jedem nur, was ihm zusteht: das eigene Profil, die eigenen
 -- Ergebnisse und als Spielleiter den Stand des eigenen Spiels. Eröffnen, Beitreten und Verlassen
 -- laufen über Funktionen, die die Regeln prüfen, zum Beispiel höchstens 8 Wichtel pro Spiel.
+-- Fällt der Spielleiter aus, schaltet ein Mitspieler über spiel_weiterschalten weiter.
 
 -- Uhrzeit des Servers in Millisekunden seit 1970, wie Date.now() im Browser.
 -- Die Handys stellen damit ihre Uhr, damit Countdown und Rundenende überall gleich sind.
@@ -54,6 +55,7 @@ create table if not exists public.teilnahmen (
   primary key (spiel_id, spieler_id)
 );
 create index if not exists teilnahmen_spieler on public.teilnahmen (spieler_id);
+create index if not exists spiele_status on public.spiele (status, erstellt_am);
 
 create table if not exists public.ergebnisse (
   spiel_id uuid not null references public.spiele (id) on delete cascade,
@@ -207,15 +209,113 @@ begin
 end;
 $$;
 
+-- Schaltet ein hängendes Spiel weiter, wenn das Handy des Spielleiters ausfällt. Wer das als
+-- Erster meldet, wird neuer Spielleiter. Ob das Spiel wirklich hängt, entscheidet die Serveruhr,
+-- deshalb kann niemand damit eine laufende Runde abkürzen.
+-- Die Zeiten stehen auch in js/regeln.js, die Spieldauern in js/games/.
+create or replace function public.spiel_weiterschalten(p_spiel uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ich uuid := auth.uid();
+  sp public.spiele;
+  jetzt bigint := public.serverzeit();
+  dauer bigint;
+  fehlen int;
+  letztes bigint;
+begin
+  select * into sp from public.spiele where id = p_spiel for update;
+  if not found or ich is null or not exists (
+    select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich
+  ) then
+    return false;
+  end if;
+
+  if sp.status = 'runde' then
+    dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000 else 600000 end;
+    select count(*) filter (where e.spieler_id is null), max(e.am) into fehlen, letztes
+    from public.teilnahmen t
+    left join public.ergebnisse e
+      on e.spiel_id = t.spiel_id and e.spieler_id = t.spieler_id and e.runde = sp.runde
+    where t.spiel_id = p_spiel;
+    if not (jetzt > sp.start_at + dauer + 8000 + 7000 or (fehlen = 0 and jetzt > letztes + 7000)) then
+      return false;
+    end if;
+    if sp.runde >= sp.runden then
+      update public.spiele set host_id = ich, status = 'beendet', beendet_am = jetzt where id = p_spiel;
+    else
+      update public.spiele set host_id = ich, status = 'rundenende', rundenende_at = jetzt where id = p_spiel;
+    end if;
+    return true;
+  end if;
+
+  if sp.status = 'rundenende' and jetzt > sp.rundenende_at + 6000 + 7000 then
+    update public.spiele
+    set host_id = ich, status = 'runde', runde = sp.runde + 1,
+        startwert = floor(random() * 4294967296)::bigint, start_at = jetzt + 5000, rundenende_at = null
+    where id = p_spiel;
+    return true;
+  end if;
+
+  return false;
+end;
+$$;
+
+-- Rangliste über den ganzen Abend: die ersten 50 und man selbst. Rechnet wie js/wertung.js, aber
+-- auf dem Server, damit nicht jedes Handy alle Ergebnisse laden muss.
+create or replace function public.rangliste()
+returns table (id uuid, name text, fakten jsonb, seed bigint, geschenke bigint, platz bigint)
+language sql
+stable
+set search_path = ''
+as $$
+  with punkte as (
+    select t.spiel_id, t.spieler_id, coalesce(sum(e.punkte), 0) as summe
+    from public.teilnahmen t
+    join public.spiele s on s.id = t.spiel_id and s.status = 'beendet'
+    left join public.ergebnisse e on e.spiel_id = t.spiel_id and e.spieler_id = t.spieler_id
+    group by t.spiel_id, t.spieler_id
+  ),
+  je_spiel as (
+    select p.spieler_id,
+      count(*) over (partition by p.spiel_id)
+        - rank() over (partition by p.spiel_id order by p.summe desc) + 1 as geschenke
+    from punkte p
+  ),
+  gesamt as (
+    select sp.id, sp.name, sp.fakten, sp.seed, coalesce(sum(j.geschenke), 0)::bigint as geschenke
+    from public.spieler sp
+    left join je_spiel j on j.spieler_id = sp.id
+    group by sp.id
+  ),
+  gereiht as (
+    select g.*,
+      rank() over (order by g.geschenke desc) as platz,
+      row_number() over (order by g.geschenke desc, g.name, g.id) as zeile
+    from gesamt g
+  )
+  select r.id, r.name, r.fakten, r.seed, r.geschenke, r.platz
+  from gereiht r
+  where r.zeile <= 50 or r.id = (select auth.uid())
+  order by r.zeile
+$$;
+
 revoke execute on function public.spiel_eroeffnen(text, int) from public, anon;
 revoke execute on function public.spiel_beitreten(uuid) from public, anon;
 revoke execute on function public.spiel_verlassen(uuid) from public, anon;
+revoke execute on function public.spiel_weiterschalten(uuid) from public, anon;
+revoke execute on function public.rangliste() from public, anon;
 grant execute on function public.spiel_eroeffnen(text, int) to authenticated;
 grant execute on function public.spiel_beitreten(uuid) to authenticated;
 grant execute on function public.spiel_verlassen(uuid) to authenticated;
+grant execute on function public.spiel_weiterschalten(uuid) to authenticated;
+grant execute on function public.rangliste() to authenticated;
 grant execute on function public.serverzeit() to anon, authenticated;
 
--- Realtime: Änderungen an diesen Tabellen gehen sofort an alle Handys ---------------------------
+-- Realtime: Änderungen an diesen Tabellen gehen sofort an die Handys im selben Spiel ---------------------------
 
 do $$
 declare

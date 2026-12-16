@@ -5,6 +5,8 @@ import { statistik } from '../wertung.js';
 import { minispiel } from '../games/index.js';
 import { zeitText } from '../games/rentierrennen.js';
 
+export const TAKT_MS = 20000;
+
 function kachel(zahl, text) {
   return h('div', { class: 'kachel' }, h('span', { class: 'kachel-zahl' }, zahl), h('span', { class: 'kachel-text' }, text));
 }
@@ -30,7 +32,7 @@ export function anzeigen(wurzel, ctx) {
   ));
 
   async function aktualisiere() {
-    const [spiele, ergebnisse] = await Promise.all([ctx.backend.alleSpiele(), ctx.backend.ergebnisse()]);
+    const { spiele, ergebnisse } = await ctx.backend.meineSpiele();
     const s = statistik(profil.id, spiele, ergebnisse);
     kacheln.replaceChildren(
       kachel(String(s.gespielt), s.gespielt === 1 ? 'Spiel gespielt' : 'Spiele gespielt'),
@@ -55,6 +57,5 @@ export function anzeigen(wurzel, ctx) {
     );
   }
 
-  aktualisiere();
-  return ctx.backend.beobachten(aktualisiere);
+  return aktualisiere;
 }
