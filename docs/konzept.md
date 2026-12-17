@@ -73,6 +73,9 @@ lange weg“.
   rauszufliegen, etwa nach dem Ziel im Rentierrennen.
 - Ist das Handy des Spielleiters weg, übernimmt sofort ein anderes Handy das Weiterschalten.
 - In Lobby und Countdown steht ein Hinweis auf die Regel.
+- Solange ein Spiel läuft, hält die Seite den Bildschirm an, damit sich das Handy nicht nach
+  30 Sekunden ohne Berührung von selbst sperrt, etwa beim Zuschauen im Zeichnen und Raten. Das
+  können nicht alle Browser. Wo es nicht geht, sperrt sich das Handy wie gewohnt.
 
 ### Wertung und Rangliste
 

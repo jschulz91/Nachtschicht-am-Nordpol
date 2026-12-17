@@ -27,6 +27,8 @@ export function anzeigen(wurzel, ctx, { id }) {
   let raus = false; // selbst gegangen oder abgebrochen: kein Ergebnis mehr abgeben
   let leiste = null; // Kopfzeile im laufenden Spiel mit dem Knopf zum Verlassen
   let meldetDa = false; // Rückmeldung „wieder da“ ist unterwegs
+  let wachSperre = null; // hält den Bildschirm an, solange das Spiel läuft
+  let wachAngefragt = false;
 
   const ich = () => profil.id;
   const istSpielleiter = () => spiel && spiel.hostId === ich();
@@ -454,6 +456,29 @@ export function anzeigen(wurzel, ctx, { id }) {
     }
   }
 
+  // Viele Handys sperren sich nach 30 Sekunden ohne Berührung, etwa beim Zuschauen im Zeichnen und
+  // Raten. Damit niemand deshalb rausfliegt, bleibt der Bildschirm an, solange das Spiel läuft.
+  // Beim Minimieren gibt der Browser die Sperre frei, danach wird sie neu angefragt.
+  async function wachHalten() {
+    const soll = laeuft() && document.visibilityState === 'visible';
+    if (!soll) {
+      if (wachSperre) { wachSperre.release().catch(() => {}); wachSperre = null; }
+      return;
+    }
+    if (wachSperre || wachAngefragt || !('wakeLock' in navigator)) return;
+    wachAngefragt = true;
+    try {
+      const sperre = await navigator.wakeLock.request('screen');
+      if (beendet) { sperre.release().catch(() => {}); return; }
+      wachSperre = sperre;
+      sperre.addEventListener('release', () => { if (wachSperre === sperre) wachSperre = null; });
+    } catch {
+      // Nicht erlaubt oder nicht unterstützt: Dann sperrt sich das Handy wie gewohnt.
+    } finally {
+      wachAngefragt = false;
+    }
+  }
+
   function sichtbarkeit() {
     if (document.visibilityState === 'hidden') wegMelden();
     else daMelden();
@@ -467,6 +492,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     // Steht man noch als „weg“ drin, obwohl die Seite sichtbar ist (etwa nach dem Neuladen
     // oder weil die Rückmeldung nicht ankam), wird das nachgeholt.
     if (document.visibilityState === 'visible') daMelden();
+    wachHalten();
     zeige();
     ablaufSchritt();
   }, 200);
@@ -477,6 +503,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     clearInterval(takt);
     document.removeEventListener('visibilitychange', sichtbarkeit);
     window.removeEventListener('pagehide', wegMelden);
+    if (wachSperre) wachSperre.release().catch(() => {});
     abmelden();
     if (phase && phase.aufraeumen) phase.aufraeumen();
     live.schliessen();
