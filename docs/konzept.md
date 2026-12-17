@@ -196,6 +196,8 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
   Startwert ausgewürfelt, und daraus wird die Strecke erzeugt.
 - Unterwegs liegen **Päckchen**. Wer eins einsammelt, bekommt einen **kurzen Geschwindigkeitsschub**.
   Wer für ein Päckchen ein Hindernis riskiert, geht also ein echtes Risiko ein.
+- Selten gibt es ein **Item** zum Einsetzen per Tipp, ein **Grinch** wirft Schneebälle auf die
+  Bahn, und jede Runde spielt an einem **anderen Ort**.
 - Über die Platzierung entscheidet **nur die Reihenfolge im Ziel**. Päckchen zählen nicht extra.
 
 **So ist es umgesetzt** (eigene Festlegungen, bitte prüfen)
@@ -217,6 +219,30 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
 - Wer im Ziel ist, sieht weiter zu, bis alle durch sind.
 - Bei mehreren Runden zählt die **Gesamtzeit**. Wer nach 60 Sekunden nicht im Ziel ist, bekommt eine
   hochgerechnete Zeit und landet hinter allen, die angekommen sind.
+
+**Items, Grinch und Orte** (eigene Festlegungen, bitte prüfen)
+
+- **Wunderkugeln:** Zwei bis drei pro Runde schwebt eine Christbaumkugel über einer Spur. Wer
+  durchfährt, bekommt ein Item: **Turbo**, **Schild** oder **Magnet**. In einer Runde gibt es jedes
+  Item höchstens einmal. Man trägt nur eins, wer schon eins hat, fährt durch die Kugel durch.
+- **Einsetzen** mit einem Tipp auf den runden Knopf unten rechts. Am Rechner geht auch Pfeil nach
+  oben oder die Leertaste.
+  - **Turbo:** 2,5 Sekunden fast doppelt so schnell. Ein Sturz beendet ihn.
+  - **Schild:** Das nächste Hindernis prallt ab, ohne dass man stolpert. Hält bis zu 12 Sekunden.
+  - **Magnet:** 8 Sekunden lang fliegen Päckchen aus allen drei Spuren heran.
+- Items wirken nur auf das eigene Rentier, niemand kann anderen schaden. Ein Bot, der ohnehin jedes
+  Päckchen holt und nie stürzt, wird mit Items etwa eine Sekunde schneller. Wer sonst Fehler macht,
+  profitiert mehr von Schild und Magnet.
+- **Grinch:** Meist dreimal pro Runde steht ein Grinch am Rand und wirft einen Schneeball auf eine Spur.
+  Etwa zwei Sekunden vorher markiert ein roter Schatten die Spur, dann landet dort ein Schneehaufen,
+  der wie ein Hindernis bremst. Er zielt auf eine Spur, die gerade frei war, aber nie so, dass das
+  nächste Hindernis nicht mehr zu umfahren ist. Wer vom Schneeball erwischt wird, sieht „Erwischt!“.
+- **Orte:** Jede Runde spielt an einem anderen Ort, reihum: **Verschneiter Wald**, **Zugefrorener
+  See** mit Polarlicht und Eisfischerhütten, **Weihnachtsmarkt** mit Buden, Häusern und
+  Lichterketten. Der Ort ändert nur das Aussehen von Umgebung und Hindernissen (Schlitten,
+  Glühweinfässer), die Strecke bleibt gleich schwer. Der Name des Orts steht beim Start unter „Los!“.
+- Wunderkugeln, Grinche und Orte kommen wie die Strecke aus dem Startwert. Alle sehen dasselbe, und
+  es gehen keine zusätzlichen Nachrichten übers Netz.
 
 ## Reserve: Geschenketurm
 
