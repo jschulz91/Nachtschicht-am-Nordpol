@@ -138,10 +138,22 @@ Tippen mit Schneebällen.
   berechnet (wer am meisten und am schnellsten getroffen hat).
 - Während des Spiels muss nichts zwischen den Handys abgeglichen werden.
 
-**Vorschläge, noch nicht entschieden**
+**So ist es umgesetzt** (eigene Festlegungen, bitte prüfen)
 
-- Punkte für Treffer, Abzug für Fehlwürfe.
-- Ab und zu ein goldener Grinch, der extra viele Punkte bringt.
+- Ein Durchgang dauert 35 Sekunden, darin tauchen etwa 40 Figuren auf.
+- **Treffer:** 10 Punkte plus bis zu 5 fürs Tempo. Ein goldener Grinch zählt dreifach.
+  Ein Fehlwurf kostet 2 Punkte. Unter 0 geht es nicht.
+- **Kombo:** Treffer in Folge. Ab dem 4. Treffer in Folge zählt jeder Treffer doppelt, ab dem
+  8. dreifach. Ein Fehlwurf, ein Treffer auf einen Freund oder ein Schneeball ins Gesicht beenden
+  die Kombo. Oben zeigt das Spiel die laufende Kombo an.
+- **Weihnachtsmann und Wichtel** tauchen ab und zu auf, etwa 5 pro Durchgang. Sie dürfen nicht
+  getroffen werden: Das kostet 20 Punkte und die Kombo.
+- **Grinch mit Schneeball:** Etwa 3 pro Durchgang. Er hält einen Schneeball hoch, ein roter Ring
+  zeigt, wie lange man noch Zeit hat (1,7 Sekunden, gegen Ende 1,3). Wer ihn nicht rechtzeitig
+  trifft, bekommt den Schneeball auf den Bildschirm: „Eingeschneit!“, 1,5 Sekunden lang zählt
+  kein Tippen, und die Kombo ist weg.
+- Gespeichert werden neben den Punkten auch Treffer, Fehlwürfe, goldene Grinche, beste Kombo,
+  wie oft man eingeschneit wurde und wie oft man einen Freund getroffen hat.
 
 ## Minispiel 3: Rentierrennen
 
