@@ -1,6 +1,7 @@
 // Einstieg: lädt das Profil und wechselt zwischen den Bildschirmen.
 
 import { backend } from './backend/index.js';
+import { imSpiel } from './regeln.js';
 import { ladeProfil, speichereProfil } from './profil.js';
 import { h, warten } from './ui.js';
 import * as anmeldung from './screens/anmeldung.js';
@@ -63,7 +64,7 @@ async function starte() {
     await backend.spielerSpeichern(ctx.profil);
     // Wer mitten in einem Spiel neu lädt, landet wieder darin.
     const { spiele } = await backend.offeneSpiele(Date.now());
-    const laufend = spiele.find((s) => s.spieler.includes(ctx.profil.id));
+    const laufend = spiele.find((s) => imSpiel(s, ctx.profil.id));
     if (laufend) gehe('spiel', { id: laufend.id });
     else gehe('start');
   } catch (fehler) {

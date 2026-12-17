@@ -54,6 +54,9 @@ create table if not exists public.teilnahmen (
   am bigint not null default public.serverzeit(),
   primary key (spiel_id, spieler_id)
 );
+-- Wer ein laufendes Spiel verlässt, bleibt eingetragen und bekommt hier die Uhrzeit. So bleiben
+-- Reihenfolge und Endstand stabil: Er landet hinter allen, die bis zum Schluss dabei sind.
+alter table public.teilnahmen add column if not exists verlassen_am bigint;
 create index if not exists teilnahmen_spieler on public.teilnahmen (spieler_id);
 create index if not exists spiele_status on public.spiele (status, erstellt_am);
 
@@ -124,6 +127,7 @@ create policy "Eigenes Ergebnis eintragen" on public.ergebnisse
       join public.spiele s on s.id = t.spiel_id
       where t.spiel_id = ergebnisse.spiel_id
         and t.spieler_id = (select auth.uid())
+        and t.verlassen_am is null
         and s.runde = ergebnisse.runde
         and s.status in ('runde', 'rundenende', 'beendet')
     )
@@ -170,6 +174,9 @@ begin
   if not found then
     raise exception 'Das Spiel gibt es nicht mehr.';
   end if;
+  if exists (select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich and verlassen_am is not null) then
+    raise exception 'Du hast dieses Spiel schon verlassen.';
+  end if;
   if exists (select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich) then
     return;
   end if;
@@ -201,10 +208,41 @@ begin
   if not found or ich is null then
     return;
   end if;
-  if sp.host_id = ich and sp.status = 'lobby' then
+  if sp.status = 'lobby' then
+    -- Vor dem Start: Der Spielleiter sagt das Spiel ab, alle anderen tragen sich einfach aus.
+    if sp.host_id = ich then
+      update public.spiele set status = 'abgebrochen' where id = p_spiel;
+    else
+      delete from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich;
+    end if;
+  elsif sp.status in ('runde', 'rundenende') then
+    -- Im laufenden Spiel: als gegangen markieren, niemand wartet mehr auf einen.
+    update public.teilnahmen set verlassen_am = public.serverzeit()
+    where spiel_id = p_spiel and spieler_id = ich and verlassen_am is null;
+  end if;
+end;
+$$;
+
+-- Der Spielleiter beendet das Spiel für alle, auch mitten in einer Runde. Es zählt dann nicht.
+create or replace function public.spiel_abbrechen(p_spiel uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ich uuid := auth.uid();
+  sp public.spiele;
+begin
+  select * into sp from public.spiele where id = p_spiel for update;
+  if not found then
+    raise exception 'Das Spiel gibt es nicht mehr.';
+  end if;
+  if ich is null or sp.host_id <> ich then
+    raise exception 'Nur der Spielleiter kann das Spiel abbrechen.';
+  end if;
+  if sp.status in ('lobby', 'runde', 'rundenende') then
     update public.spiele set status = 'abgebrochen' where id = p_spiel;
-  else
-    delete from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich;
   end if;
 end;
 $$;
@@ -229,19 +267,21 @@ declare
 begin
   select * into sp from public.spiele where id = p_spiel for update;
   if not found or ich is null or not exists (
-    select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich
+    select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich and verlassen_am is null
   ) then
     return false;
   end if;
 
   if sp.status = 'runde' then
     dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000
-      else 28000 * (select count(*) from public.teilnahmen where spiel_id = p_spiel) end; -- Zeichnen: jeder malt einmal
+      -- Zeichnen: Jeder malt einmal, der vor dem Countdown der Runde gegangen ist, nicht mehr.
+      else 28000 * (select count(*) from public.teilnahmen
+                    where spiel_id = p_spiel and (verlassen_am is null or verlassen_am >= sp.start_at - 5000)) end;
     select count(*) filter (where e.spieler_id is null), max(e.am) into fehlen, letztes
     from public.teilnahmen t
     left join public.ergebnisse e
       on e.spiel_id = t.spiel_id and e.spieler_id = t.spieler_id and e.runde = sp.runde
-    where t.spiel_id = p_spiel;
+    where t.spiel_id = p_spiel and t.verlassen_am is null;
     if not (jetzt > sp.start_at + dauer + 8000 + 7000 or (fehlen = 0 and jetzt > letztes + 7000)) then
       return false;
     end if;
@@ -274,16 +314,16 @@ stable
 set search_path = ''
 as $$
   with punkte as (
-    select t.spiel_id, t.spieler_id, coalesce(sum(e.punkte), 0) as summe
+    select t.spiel_id, t.spieler_id, t.verlassen_am is not null as gegangen, coalesce(sum(e.punkte), 0) as summe
     from public.teilnahmen t
     join public.spiele s on s.id = t.spiel_id and s.status = 'beendet'
     left join public.ergebnisse e on e.spiel_id = t.spiel_id and e.spieler_id = t.spieler_id
-    group by t.spiel_id, t.spieler_id
+    group by t.spiel_id, t.spieler_id, t.verlassen_am
   ),
   je_spiel as (
     select p.spieler_id,
       count(*) over (partition by p.spiel_id)
-        - rank() over (partition by p.spiel_id order by p.summe desc) + 1 as geschenke
+        - rank() over (partition by p.spiel_id order by p.gegangen, p.summe desc) + 1 as geschenke
     from punkte p
   ),
   gesamt as (
@@ -307,11 +347,13 @@ $$;
 revoke execute on function public.spiel_eroeffnen(text, int) from public, anon;
 revoke execute on function public.spiel_beitreten(uuid) from public, anon;
 revoke execute on function public.spiel_verlassen(uuid) from public, anon;
+revoke execute on function public.spiel_abbrechen(uuid) from public, anon;
 revoke execute on function public.spiel_weiterschalten(uuid) from public, anon;
 revoke execute on function public.rangliste() from public, anon;
 grant execute on function public.spiel_eroeffnen(text, int) to authenticated;
 grant execute on function public.spiel_beitreten(uuid) to authenticated;
 grant execute on function public.spiel_verlassen(uuid) to authenticated;
+grant execute on function public.spiel_abbrechen(uuid) to authenticated;
 grant execute on function public.spiel_weiterschalten(uuid) to authenticated;
 grant execute on function public.rangliste() to authenticated;
 grant execute on function public.serverzeit() to anon, authenticated;

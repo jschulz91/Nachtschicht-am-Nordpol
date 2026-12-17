@@ -6,7 +6,7 @@
 // Supabase-Tabellen spieler, spiele, teilnahmen und ergebnisse. Dadurch überschreiben sich
 // Tabs nicht gegenseitig, wenn sie gleichzeitig schreiben.
 
-import { MAX_SPIELER, naechsterSchritt, ueberfaellig } from '../regeln.js';
+import { MAX_SPIELER, imSpiel, istGegangen, naechsterSchritt, ueberfaellig } from '../regeln.js';
 import { rundenDauer } from '../games/index.js';
 import { rangliste, ranglistenAuszug } from '../wertung.js';
 import { jetzt } from '../uhr.js';
@@ -20,6 +20,9 @@ function melde() {
   for (const cb of beobachter) cb();
 }
 aenderungen.onmessage = melde;
+// Die Nachricht kann vor den Daten ankommen: Ein anderer Tab sieht seine Änderung an localStorage
+// erst etwas später. Das storage-Ereignis kommt, sobald sie sichtbar ist, dann wird noch mal geladen.
+window.addEventListener('storage', (e) => { if (!e.key || e.key.startsWith(PRAEFIX)) melde(); });
 
 function geaendert() {
   aenderungen.postMessage('geaendert');
@@ -51,11 +54,11 @@ function alle(art) {
 
 // Ein Spiel samt der Liste seiner Wichtel, der Spielleiter zuerst, dann nach Beitritt.
 function mitSpielern(spiel, teilnahmen) {
-  const ids = teilnahmen
+  const eigene = teilnahmen
     .filter((t) => t.spielId === spiel.id)
-    .sort((a, b) => (a.spielerId === spiel.hostId ? -1 : b.spielerId === spiel.hostId ? 1 : a.am - b.am))
-    .map((t) => t.spielerId);
-  return { ...spiel, spieler: ids };
+    .sort((a, b) => (a.spielerId === spiel.hostId ? -1 : b.spielerId === spiel.hostId ? 1 : a.am - b.am));
+  const gegangen = Object.fromEntries(eigene.filter((t) => t.verlassenAm != null).map((t) => [t.spielerId, t.verlassenAm]));
+  return { ...spiel, spieler: eigene.map((t) => t.spielerId), gegangen };
 }
 
 function alleSpiele() {
@@ -81,7 +84,7 @@ export const lokalesBackend = {
 
   async offeneSpiele(seit) {
     const spiele = alleSpiele().filter((s) => (s.status === 'lobby' && s.erstelltAm >= seit)
-      || (s.spieler.includes(meineId) && ['lobby', 'runde', 'rundenende'].includes(s.status)));
+      || (imSpiel(s, meineId) && ['lobby', 'runde', 'rundenende'].includes(s.status)));
     const leiter = new Set(spiele.map((s) => s.hostId));
     return { spiele, spieler: alle('spieler').filter((s) => leiter.has(s.id)) };
   },
@@ -129,7 +132,9 @@ export const lokalesBackend = {
   async spielBeitreten(spielId, spielerId) {
     const spiel = await this.spiel(spielId);
     if (!spiel) throw new Error('Das Spiel gibt es nicht mehr.');
+    if (istGegangen(spiel, spielerId)) throw new Error('Du hast dieses Spiel schon verlassen.');
     if (spiel.spieler.includes(spielerId)) return spiel;
+    if (spiel.status === 'abgebrochen') throw new Error('Das Spiel wurde abgebrochen.');
     if (spiel.status !== 'lobby') throw new Error('Das Spiel hat schon angefangen.');
     if (spiel.spieler.length >= MAX_SPIELER) throw new Error('Das Spiel ist voll.');
     schreibe(`teilnahme:${spielId}:${spielerId}`, { spielId, spielerId, am: jetzt() });
@@ -140,11 +145,22 @@ export const lokalesBackend = {
   async spielVerlassen(spielId, spielerId) {
     const spiel = lies(`spiel:${spielId}`);
     if (!spiel) return;
-    if (spiel.hostId === spielerId && spiel.status === 'lobby') {
-      schreibe(`spiel:${spielId}`, { ...spiel, status: 'abgebrochen' });
-    } else {
-      localStorage.removeItem(`${PRAEFIX}teilnahme:${spielId}:${spielerId}`);
+    const schluessel = `teilnahme:${spielId}:${spielerId}`;
+    if (spiel.status === 'lobby') {
+      if (spiel.hostId === spielerId) schreibe(`spiel:${spielId}`, { ...spiel, status: 'abgebrochen' });
+      else localStorage.removeItem(PRAEFIX + schluessel);
+    } else if (['runde', 'rundenende'].includes(spiel.status)) {
+      const teilnahme = lies(schluessel);
+      if (teilnahme && teilnahme.verlassenAm == null) schreibe(schluessel, { ...teilnahme, verlassenAm: jetzt() });
     }
+    geaendert();
+  },
+
+  async spielAbbrechen(spielId) {
+    const spiel = lies(`spiel:${spielId}`);
+    if (!spiel) throw new Error('Das Spiel gibt es nicht mehr.');
+    if (spiel.hostId !== meineId) throw new Error('Nur der Spielleiter kann das Spiel abbrechen.');
+    if (['lobby', 'runde', 'rundenende'].includes(spiel.status)) schreibe(`spiel:${spielId}`, { ...spiel, status: 'abgebrochen' });
     geaendert();
   },
 
@@ -164,7 +180,7 @@ export const lokalesBackend = {
 
   async spielWeiterschalten(spielId) {
     const { spiel, ergebnisse } = await this.spielStand(spielId);
-    if (!spiel || !spiel.spieler.includes(meineId)) return false;
+    if (!spiel || !imSpiel(spiel, meineId)) return false;
     if (!ueberfaellig(spiel, rundenDauer(spiel), ergebnisse, jetzt())) return false;
     await this.spielAendern(spielId, { ...naechsterSchritt(spiel, jetzt()), hostId: meineId });
     return true;
@@ -173,6 +189,8 @@ export const lokalesBackend = {
   async ergebnisEintragen({ spielId, spielerId, runde, punkte, details }) {
     const schluessel = `ergebnis:${spielId}:${spielerId}:${runde}`;
     if (lies(schluessel)) return;
+    const teilnahme = lies(`teilnahme:${spielId}:${spielerId}`);
+    if (!teilnahme || teilnahme.verlassenAm != null) throw new Error('Du spielst in diesem Spiel nicht mehr mit.');
     schreibe(schluessel, { spielId, spielerId, runde, punkte, details, am: jetzt() });
     geaendert();
   },

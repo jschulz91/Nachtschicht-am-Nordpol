@@ -133,11 +133,18 @@ export default {
   rundeText: (e) => `+${e.punkte}`,
   summeText: (liste) => `${liste.reduce((n, e) => n + e.punkte, 0)} Punkte`,
 
-  einbauen(el, { startwert, startAt, runde, spielId, live, ich, spieler, fertig }) {
+  einbauen(el, { startwert, startAt, runde, spielId, live, ich, spieler, gegangen = () => null, fertig }) {
     const plan = erzeugePlan({ startwert, spielId, runde, spielerIds: spieler.map((s) => s.id) });
     const profil = new Map(spieler.map((s) => [s.id, s]));
-    const ratende = plan.length - 1;
     const gesamt = plan.length * ZUG_MS;
+
+    // Wer das Spiel verlässt, bleibt im Plan, damit alle Handys dieselbe Reihenfolge haben.
+    // Ist der Zeichner vor dem Malen gegangen, fällt sein Zug aus. Wer vor dem Malen gegangen ist,
+    // zählt beim Raten nicht mehr mit, so bekommt der Zeichner trotzdem seine vollen Punkte.
+    const malBeginn = (zug) => startAt + zug * ZUG_MS + ANSAGE_MS;
+    const vorherWeg = (id, zug) => { const g = gegangen(id); return g != null && g < malBeginn(zug); };
+    const faelltAus = (zug) => vorherWeg(plan[zug].maler, zug);
+    const ratendeZu = (zug) => spieler.filter((s) => s.id !== plan[zug].maler && !vorherWeg(s.id, zug)).length;
 
     // --- Stand ----------------------------------------------------------------------------------
 
@@ -173,7 +180,8 @@ export default {
     const richtigeZu = (zug) => tippsZu(zug).filter((tipp) => istRichtig(zug, tipp)).length;
 
     function punkteIn(zug) {
-      if (maleIch(zug)) return punkteFuerBild(richtigeZu(zug), ratende);
+      if (faelltAus(zug)) return 0;
+      if (maleIch(zug)) return punkteFuerBild(richtigeZu(zug), ratendeZu(zug));
       const tipp = tippVon(ich.id, zug);
       return tipp && istRichtig(zug, tipp) ? punkteFuerTipp(tipp.t) : 0;
     }
@@ -262,14 +270,15 @@ export default {
 
     function nebentext({ zug, phase }) {
       const dran = maleIch(zug);
+      if (faelltAus(zug)) return `${profil.get(plan[zug].maler).name} hat das Spiel verlassen.`;
       if (phase === 'ansage') return `Bild ${zug + 1} von ${plan.length}`;
       if (phase === 'malen') {
-        if (dran) return `${tippsZu(zug).length} von ${ratende} haben getippt`;
+        if (dran) return `${tippsZu(zug).length} von ${ratendeZu(zug)} haben getippt`;
         const meiner = tippVon(ich.id, zug);
         if (!meiner) return 'Du hast einen Versuch.';
         return istRichtig(zug, meiner) ? `Richtig! +${punkteIn(zug)} Punkte` : 'Leider falsch.';
       }
-      if (dran) return `${richtigeZu(zug)} von ${ratende} richtig, +${punkteIn(zug)} Punkte für dich`;
+      if (dran) return `${richtigeZu(zug)} von ${ratendeZu(zug)} richtig, +${punkteIn(zug)} Punkte für dich`;
       const meiner = tippVon(ich.id, zug);
       if (!meiner) return 'Kein Tipp, keine Punkte.';
       return istRichtig(zug, meiner) ? `Richtig! +${punkteIn(zug)} Punkte` : 'Leider falsch.';
@@ -282,6 +291,14 @@ export default {
       const dran = maleIch(zug);
       strich = null;
       blatt.classList.toggle('malen-aktiv', dran && phase === 'malen');
+
+      if (faelltAus(zug)) {
+        titel.textContent = 'Dieser Zug fällt aus';
+        ansage.hidden = false;
+        ansage.replaceChildren(wichtelBild(profil.get(maler), 120), h('p', { class: 'leise' }, `${name} hat das Spiel verlassen.`));
+        unten.replaceChildren();
+        return;
+      }
 
       if (phase === 'ansage') titel.textContent = dran ? 'Gleich malst du' : `Gleich malt ${name}`;
       else if (phase === 'malen') titel.textContent = dran ? `Male: ${begriff}` : `Was malt ${name}?`;
@@ -399,8 +416,9 @@ export default {
 
     function takt() {
       const lage = lageJetzt();
-      if (!stand || stand.zug !== lage.zug || stand.phase !== lage.phase) {
-        stand = lage;
+      const aus = faelltAus(lage.zug);
+      if (!stand || stand.zug !== lage.zug || stand.phase !== lage.phase || stand.aus !== aus) {
+        stand = { ...lage, aus };
         umbauen(lage);
       }
       const rest = lage.phase === 'malen' ? MALEN_MS - lage.t : 0;
@@ -408,7 +426,7 @@ export default {
       balken.firstChild.style.transform = `scaleX(${rest / MALEN_MS})`;
       const text = nebentext(lage);
       if (neben.textContent !== text) neben.textContent = text;
-      if (lage.phase === 'malen' && maleIch(lage.zug) && bilder[lage.zug].length > gesendet && Date.now() - letztesSenden >= SENDE_MS) {
+      if (lage.phase === 'malen' && maleIch(lage.zug) && !aus && bilder[lage.zug].length > gesendet && Date.now() - letztesSenden >= SENDE_MS) {
         sendeStriche(lage.zug, gesendet);
       }
     }
@@ -431,10 +449,11 @@ export default {
       if (abgegeben) return;
       abgegeben = true;
       const zuege = plan.map((_, zug) => zug);
-      const geraten = zuege.filter((zug) => { const tipp = tippVon(ich.id, zug); return tipp && istRichtig(zug, tipp); }).length;
+      const geraten = zuege.filter((zug) => { const tipp = tippVon(ich.id, zug); return punkteIn(zug) > 0 && tipp && istRichtig(zug, tipp); }).length;
+      const meinZug = zuege.find(maleIch) ?? 0;
       fertig({
         punkte: zuege.reduce((n, zug) => n + punkteIn(zug), 0),
-        details: { geraten, erkannt: richtigeZu(zuege.find(maleIch)), ratende },
+        details: { geraten, erkannt: richtigeZu(meinZug), ratende: ratendeZu(meinZug) },
       });
     }
     const endeTimer = setTimeout(abschliessen, Math.max(0, startAt + gesamt - jetzt()) + 100);

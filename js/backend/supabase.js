@@ -100,6 +100,7 @@ function spielAus(z) {
     erstelltAm: zahl(z.erstellt_am),
     beendetAm: zahl(z.beendet_am),
     spieler: teilnahmen.map((t) => t.spieler_id),
+    gegangen: Object.fromEntries(teilnahmen.filter((t) => t.verlassen_am != null).map((t) => [t.spieler_id, zahl(t.verlassen_am)])),
   };
 }
 
@@ -184,7 +185,7 @@ export const supabaseBackend = {
 
   // Offene Lobbys ab einem Zeitpunkt und die eigenen laufenden Spiele, dazu die Spielleiter.
   async offeneSpiele(seit) {
-    const mitLeiter = `*, teilnahmen(spieler_id, am), leiter:spieler!host_id(${SPALTEN_SPIELER})`;
+    const mitLeiter = `*, teilnahmen(spieler_id, am, verlassen_am), leiter:spieler!host_id(${SPALTEN_SPIELER})`;
     const [offen, meine] = await Promise.all([
       alleZeilen(() => client.from('spiele').select(mitLeiter).eq('status', 'lobby').gte('erstellt_am', Math.round(seit)).order('erstellt_am').order('id')),
       alleZeilen(() => client.from('teilnahmen').select(`spiele!inner(${mitLeiter})`).eq('spieler_id', meineId).in('spiele.status', LAUFEND).order('spiel_id')),
@@ -200,7 +201,7 @@ export const supabaseBackend = {
   // Alles zu einem Spiel in einer Anfrage.
   async spielStand(spielId) {
     const { data, error } = await client.from('spiele')
-      .select(`*, teilnahmen(spieler_id, am, spieler(${SPALTEN_SPIELER})), ergebnisse(*)`)
+      .select(`*, teilnahmen(spieler_id, am, verlassen_am, spieler(${SPALTEN_SPIELER})), ergebnisse(*)`)
       .eq('id', spielId).maybeSingle();
     if (error) throw alsFehler(error);
     if (!data) return { spiel: null, spieler: [], ergebnisse: [] };
@@ -214,7 +215,7 @@ export const supabaseBackend = {
   // Die eigenen beendeten Spiele mit allen Ergebnissen, für die Statistik.
   async meineSpiele() {
     const zeilen = await alleZeilen(() => client.from('teilnahmen')
-      .select('spiele!inner(*, teilnahmen(spieler_id, am), ergebnisse(*))')
+      .select('spiele!inner(*, teilnahmen(spieler_id, am, verlassen_am), ergebnisse(*))')
       .eq('spieler_id', meineId).eq('spiele.status', 'beendet').order('spiel_id'));
     return {
       spiele: zeilen.map((z) => spielAus(z.spiele)),
@@ -239,8 +240,14 @@ export const supabaseBackend = {
     return this.spiel(spielId);
   },
 
+  // In der Lobby austragen, im laufenden Spiel als gegangen markieren (siehe schema.sql).
   async spielVerlassen(spielId) {
     await schreiben(() => client.rpc('spiel_verlassen', { p_spiel: spielId }));
+  },
+
+  // Nur der Spielleiter: beendet das Spiel für alle, es zählt dann nicht.
+  async spielAbbrechen(spielId) {
+    await schreiben(() => client.rpc('spiel_abbrechen', { p_spiel: spielId }));
   },
 
   // Nur der Spielleiter ändert den Spielstand, das prüft auch die Datenbank.
@@ -254,7 +261,7 @@ export const supabaseBackend = {
   },
 
   async spiel(spielId) {
-    const { data, error } = await client.from('spiele').select('*, teilnahmen(spieler_id, am)').eq('id', spielId).maybeSingle();
+    const { data, error } = await client.from('spiele').select('*, teilnahmen(spieler_id, am, verlassen_am)').eq('id', spielId).maybeSingle();
     if (error) throw alsFehler(error);
     return data ? spielAus(data) : null;
   },

@@ -393,3 +393,25 @@ input[type="text"]::placeholder { color: #7C879C; }
 .farbe::before { content: ""; width: 28px; height: 28px; border-radius: 50%; background: var(--farbe); }
 .farbe[aria-pressed="true"]::before { box-shadow: 0 0 0 3px var(--text), 0 0 0 5px var(--nacht); }
 .antwort:focus-visible, .farbe:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Laufendes Spiel: Runde links, Verlassen oder Abbrechen rechts */
+.spielleiste { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; width: 100%; }
+.spielleiste .augenbraue { margin: 0; }
+.knopf-raus { min-height: 36px; padding: 6px 14px; font-size: 14px; background: transparent; color: var(--text-leise); border-color: rgba(243, 238, 227, 0.16); }
+.knopf-raus:hover:not(:disabled) { color: var(--text); border-color: rgba(243, 238, 227, 0.32); }
+.knopf-warnung { background: transparent; color: var(--weinrot-hell); border-color: rgba(224, 128, 142, 0.5); }
+.knopf-warnung:hover:not(:disabled) { border-color: var(--weinrot-hell); }
+.zeile-gegangen { opacity: 0.6; }
+
+/* Rückfrage vor dem Verlassen */
+.rueckfrage {
+  width: min(360px, calc(100% - 40px));
+  padding: 24px;
+  border: 1px solid var(--linie);
+  border-radius: var(--radius);
+  background: var(--flaeche);
+  color: var(--text);
+}
+.rueckfrage::backdrop { background: rgba(5, 9, 18, 0.72); }
+.rueckfrage h2 { margin: 0; }
+.rueckfrage p { margin: 0; }

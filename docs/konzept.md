@@ -52,6 +52,13 @@ kann man die Bausteine nicht.
 5. Sobald **mindestens 2 Wichtel** dabei sind, kann der Spielleiter auf **Start** drücken. Auf allen
    Handys läuft ein **Countdown von 5 Sekunden**, dann geht es los.
 
+**Aussteigen im laufenden Spiel:** Oben neben der Rundenanzeige steht ein kleiner Knopf, mit einer
+Rückfrage, damit niemand beim Wischen oder Tippen aus Versehen rausfliegt.
+
+- **Mitspieler: „Verlassen“.** Die anderen spielen ohne ihn weiter, niemand wartet mehr auf ihn.
+  Zurück kann er nicht. Beim Zeichnen und Raten fällt sein Zug aus, wenn er vorher gegangen ist.
+- **Spielleiter: „Abbrechen“.** Das Spiel endet für alle und zählt nicht für die Rangliste.
+
 ### Wertung und Rangliste
 
 Innerhalb eines Spiels sammelt jeder Wichtel Punkte, über alle Runden zusammengezählt. Die Punkte
@@ -67,6 +74,10 @@ Plätze.
 | 8                | 8       | 7       | 6       | 5       | … | 1             |
 
 Bei Gleichstand teilen sich die Wichtel den besseren Platz und bekommen gleich viele Geschenke.
+
+Wer ein Spiel vorzeitig verlässt, landet hinter allen, die bis zum Schluss dabei waren, egal wie
+viele Punkte er hatte. Er zählt aber weiter als Wichtel im Spiel. So bekommen die anderen nicht
+weniger Geschenke, nur weil jemand geht.
 
 Die Rangliste zählt die Geschenke über den ganzen Abend. Wer viele Spiele mitspielt, sammelt also
 auch ohne Siege Geschenke.

@@ -52,11 +52,8 @@ export function anzeigen(wurzel, ctx) {
   }
 
   wurzel.append(h('div', { class: 'stapel-gross' },
-    h('div', { class: 'stapel' },
-      h('p', { class: 'augenbraue' }, 'Neues Spiel'),
-      h('h1', {}, 'Spiel eröffnen'),
-    ),
-    h('fieldset', { class: 'feld' }, h('legend', {}, 'Minispiel'), h('div', { class: 'wahlen' }, wahlKnoepfe)),
+    h('h1', {}, 'Spiel eröffnen'),
+    h('div', { class: 'wahlen', role: 'group', 'aria-label': 'Minispiel' }, wahlKnoepfe),
     h('fieldset', { class: 'feld' }, h('legend', {}, 'Runden'), h('div', { class: 'segmente' }, segmentKnoepfe), rundenHinweis),
     h('div', { class: 'stapel' },
       fehler,

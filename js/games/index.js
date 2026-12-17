@@ -11,6 +11,7 @@
 import schneeballjagd from './schneeballjagd.js';
 import rentierrennen from './rentierrennen.js';
 import zeichnen from './zeichnen.js';
+import { rundenSpieler } from '../regeln.js';
 
 export const MINISPIELE = [
   schneeballjagd,
@@ -25,5 +26,5 @@ export function minispiel(id) {
 // Die längste Spielzeit einer Runde in einem bestimmten Spiel.
 export function rundenDauer(spiel) {
   const { dauer } = minispiel(spiel.minispiel);
-  return typeof dauer === 'function' ? dauer(spiel.spieler.length) : dauer;
+  return typeof dauer === 'function' ? dauer(rundenSpieler(spiel).length) : dauer;
 }

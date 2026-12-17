@@ -3,7 +3,7 @@
 
 import { h, wichtelBild, faktenChips, geschenkIcon, warten } from '../ui.js';
 import { minispiel, rundenDauer } from '../games/index.js';
-import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, ZWISCHENSTAND_MS, naechsteRunde, naechsterSchritt, ueberfaellig } from '../regeln.js';
+import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, ZWISCHENSTAND_MS, aktive, imSpiel, istGegangen, naechsteRunde, naechsterSchritt, rundenSpieler, ueberfaellig } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 import { platzierung } from '../wertung.js';
 
@@ -23,6 +23,8 @@ export function anzeigen(wurzel, ctx, { id }) {
   let schreibt = false;
   let naechsteUebernahme = 0;
   let beendet = false; // Bildschirm verlassen
+  let raus = false; // selbst gegangen oder abgebrochen: kein Ergebnis mehr abgeben
+  let leiste = null; // Kopfzeile im laufenden Spiel mit dem Knopf zum Verlassen
 
   const ich = () => profil.id;
   const istSpielleiter = () => spiel && spiel.hostId === ich();
@@ -57,7 +59,7 @@ export function anzeigen(wurzel, ctx, { id }) {
   function phasenSchluessel() {
     if (!spiel) return 'fehlt';
     if (spiel.status === 'abgebrochen') return 'abgebrochen';
-    if (!spiel.spieler.includes(ich())) return 'draussen';
+    if (!imSpiel(spiel, ich())) return 'draussen';
     if (spiel.status === 'lobby') return 'lobby';
     if (spiel.status === 'rundenende') return `rundenende:${spiel.runde}`;
     if (spiel.status === 'beendet') return 'beendet';
@@ -78,15 +80,19 @@ export function anzeigen(wurzel, ctx, { id }) {
       wurzel.replaceChildren();
       schluessel = neu;
       const art = neu.split(':')[0];
+      leiste = null;
+      // Ist das Spiel vorbei, erübrigt sich die Rückfrage.
+      if (!['countdown', 'spielen', 'warten', 'rundenende'].includes(art)) rueckfrage.schliessen();
       phase = PHASEN[art]();
     }
+    if (leiste) leiste.aktualisiere();
     if (phase && phase.aktualisiere) phase.aktualisiere();
   }
 
   // Den Ablauf schaltet der Spielleiter weiter. Reagiert sein Handy nicht mehr, springt ein
   // anderes ein und übernimmt die Rolle.
   async function ablaufSchritt() {
-    if (schreibt || !spiel.spieler.includes(ich())) return;
+    if (schreibt || !imSpiel(spiel, ich())) return;
     const jetzt = uhrJetzt();
     let schreiben = null;
     if (istSpielleiter()) {
@@ -109,7 +115,7 @@ export function anzeigen(wurzel, ctx, { id }) {
 
   function spielleiterIstDran(jetzt) {
     if (spiel.status === 'runde') {
-      const alleFertig = spiel.spieler.every((sid) => hatErgebnis(sid, spiel.runde));
+      const alleFertig = aktive(spiel).every((sid) => hatErgebnis(sid, spiel.runde));
       return alleFertig || jetzt > spiel.startAt + rundenDauer(spiel) + NACHFRIST_MS;
     }
     return spiel.status === 'rundenende' && jetzt > spiel.rundenendeAt + ZWISCHENSTAND_MS;
@@ -141,15 +147,80 @@ export function anzeigen(wurzel, ctx, { id }) {
     }
   }
 
+  // --- Verlassen und Abbrechen im laufenden Spiel ------------------------------------------------
+  // Ein kleiner Knopf oben, dazu eine Rückfrage, weil man beim Wischen und Tippen sonst schnell aus
+  // Versehen draußen wäre. Der Spielleiter beendet das Spiel für alle, die anderen gehen allein.
+
+  const rueckfrage = (() => {
+    const titel = h('h2', {});
+    const text = h('p', { class: 'leise' });
+    const meldung = h('p', { class: 'fehler fehler-kompakt', role: 'alert' });
+    const ja = h('button', { type: 'button', class: 'knopf knopf-warnung knopf-breit' });
+    const nein = h('button', { type: 'button', class: 'knopf knopf-gold knopf-breit' }, 'Weiterspielen');
+    const dialog = h('dialog', { class: 'rueckfrage', 'aria-labelledby': 'rueckfrage-titel' },
+      h('div', { class: 'stapel' }, titel, text, meldung, h('div', { class: 'stapel' }, nein, ja)));
+    titel.id = 'rueckfrage-titel';
+    document.body.append(dialog);
+    nein.addEventListener('click', () => dialog.close());
+
+    async function bestaetigen() {
+      meldung.textContent = '';
+      ja.disabled = true;
+      const leiter = istSpielleiter();
+      raus = true;
+      try {
+        if (leiter) await backend.spielAbbrechen(spiel.id);
+        else await backend.spielVerlassen(spiel.id, ich());
+        dialog.close();
+        ctx.gehe('start');
+      } catch (e) {
+        raus = false;
+        meldung.textContent = e.message;
+      } finally {
+        ja.disabled = false;
+      }
+    }
+    ja.addEventListener('click', bestaetigen);
+
+    return {
+      oeffnen() {
+        const leiter = istSpielleiter();
+        titel.textContent = leiter ? 'Spiel für alle abbrechen?' : 'Spiel verlassen?';
+        text.textContent = leiter
+          ? 'Das Spiel endet für alle Wichtel und zählt nicht für die Rangliste.'
+          : 'Die anderen spielen ohne dich weiter. Im Endstand landest du hinter allen, die bis zum Schluss dabei sind. Zurück kannst du nicht.';
+        ja.textContent = leiter ? 'Für alle abbrechen' : 'Verlassen';
+        meldung.textContent = '';
+        if (!dialog.open) dialog.showModal();
+      },
+      schliessen() { if (dialog.open) dialog.close(); },
+      entfernen() { dialog.remove(); },
+    };
+  })();
+
+  // Kopfzeile für Countdown, Spiel, Warten und Zwischenstand: Runde links, Knopf rechts.
+  function spielleiste() {
+    const knopf = h('button', { type: 'button', class: 'knopf knopf-raus', onclick: () => rueckfrage.oeffnen() });
+    leiste = {
+      aktualisiere() {
+        const text = istSpielleiter() ? 'Abbrechen' : 'Verlassen';
+        if (knopf.textContent !== text) knopf.textContent = text;
+      },
+    };
+    leiste.aktualisiere();
+    return h('div', { class: 'spielleiste' }, h('p', { class: 'augenbraue' }, rundenText()), knopf);
+  }
+
   const ergebnisseVon = (spielerId) => ergebnisse.filter((e) => e.spielerId === spielerId);
 
   function spielerZeile(sid, rechts, extraKlasse = '') {
     const s = spielerNachId.get(sid) || { id: sid, name: 'Unbekannt', fakten: [], seed: 1 };
-    return h('li', { class: `zeile ${sid === ich() ? 'zeile-ich' : ''} ${extraKlasse}` },
+    const weg = spiel && istGegangen(spiel, sid);
+    return h('li', { class: `zeile ${sid === ich() ? 'zeile-ich' : ''} ${weg ? 'zeile-gegangen' : ''} ${extraKlasse}` },
       wichtelBild(s, 48),
       h('div', { class: 'zeile-text' },
         h('span', { class: 'zeile-name' }, s.name),
-        faktenChips(s.fakten),
+        weg ? h('span', { class: 'leise klein' }, 'hat das Spiel verlassen') : faktenChips(s.fakten),
       ),
       rechts,
     );
@@ -166,14 +237,16 @@ export function anzeigen(wurzel, ctx, { id }) {
     abgebrochen() {
       wurzel.append(h('div', { class: 'stapel' },
         h('h1', {}, 'Spiel abgebrochen'),
-        h('p', { class: 'leise' }, 'Der Spielleiter hat das Spiel beendet, bevor es losging.'),
+        h('p', { class: 'leise' }, spiel.runde === 0
+          ? 'Der Spielleiter hat das Spiel beendet, bevor es losging.'
+          : 'Der Spielleiter hat das Spiel abgebrochen. Es zählt nicht für die Rangliste.'),
         h('button', { type: 'button', class: 'knopf knopf-gold', onclick: () => ctx.gehe('start') }, 'Zur Startseite'),
       ));
     },
 
     draussen() {
       wurzel.append(h('div', { class: 'stapel' },
-        h('h1', {}, 'Du bist nicht in diesem Spiel'),
+        h('h1', {}, istGegangen(spiel, ich()) ? 'Du hast dieses Spiel verlassen' : 'Du bist nicht in diesem Spiel'),
         h('button', { type: 'button', class: 'knopf knopf-gold', onclick: () => ctx.gehe('start') }, 'Zur Startseite'),
       ));
     },
@@ -230,8 +303,7 @@ export function anzeigen(wurzel, ctx, { id }) {
 
     countdown() {
       const zahl = h('div', { class: 'countdown-zahl', 'aria-live': 'polite' });
-      wurzel.append(h('div', { class: 'countdown' },
-        h('p', { class: 'augenbraue' }, rundenText()),
+      wurzel.append(spielleiste(), h('div', { class: 'countdown' },
         h('h1', {}, m().name),
         zahl,
         h('p', { class: 'leise', style: 'max-width:340px' }, m().anleitung),
@@ -245,10 +317,7 @@ export function anzeigen(wurzel, ctx, { id }) {
 
     spielen() {
       const flaeche = h('div', { class: 'spielflaeche' });
-      wurzel.append(h('div', { class: 'stapel' },
-        h('p', { class: 'augenbraue', style: 'text-align:center' }, rundenText()),
-        flaeche,
-      ));
+      wurzel.append(h('div', { class: 'stapel' }, spielleiste(), flaeche));
       const runde = spiel.runde;
       const abbauen = m().einbauen(flaeche, {
         startwert: spiel.startwert,
@@ -257,8 +326,11 @@ export function anzeigen(wurzel, ctx, { id }) {
         spielId: spiel.id,
         live,
         ich: profil,
-        spieler: spiel.spieler.map((sid) => spielerNachId.get(sid)).filter(Boolean),
+        spieler: rundenSpieler(spiel).map((sid) => spielerNachId.get(sid)).filter(Boolean),
+        // Wann jemand gegangen ist, oder null. Liest immer den neuesten Stand.
+        gegangen: (sid) => (spiel.gegangen && spiel.gegangen[sid]) || null,
         fertig: async ({ punkte, details }) => {
+          if (raus) return;
           await backend.ergebnisEintragen({ spielId: spiel.id, spielerId: ich(), runde, punkte, details });
           lade();
         },
@@ -269,8 +341,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     warten() {
       const punkte = h('p', { class: 'kachel-zahl', style: 'color:var(--gold)' });
       const status = h('div', {});
-      wurzel.append(h('div', { class: 'countdown' },
-        h('p', { class: 'augenbraue' }, rundenText()),
+      wurzel.append(spielleiste(), h('div', { class: 'countdown' },
         h('h1', {}, 'Geschafft'),
         punkte,
         status,
@@ -279,8 +350,9 @@ export function anzeigen(wurzel, ctx, { id }) {
         aktualisiere() {
           const meins = ergebnisse.find((e) => e.spielerId === ich() && e.runde === spiel.runde);
           punkte.textContent = meins ? m().ergebnisText(meins) : 'Zeit ist um';
-          const fertig = spiel.spieler.filter((sid) => hatErgebnis(sid, spiel.runde)).length;
-          status.replaceChildren(warten(`Warte auf die anderen: ${fertig} von ${spiel.spieler.length} fertig`));
+          const dabei = aktive(spiel);
+          const fertig = dabei.filter((sid) => hatErgebnis(sid, spiel.runde)).length;
+          status.replaceChildren(warten(`Warte auf die anderen: ${fertig} von ${dabei.length} fertig`));
         },
       };
     },
@@ -289,7 +361,7 @@ export function anzeigen(wurzel, ctx, { id }) {
       const liste = h('ul', { class: 'liste' });
       wurzel.append(h('div', { class: 'stapel-gross' },
         h('div', { class: 'stapel' },
-          h('p', { class: 'augenbraue' }, rundenText()),
+          spielleiste(),
           h('h1', {}, 'Zwischenstand'),
         ),
         liste,
@@ -353,6 +425,7 @@ export function anzeigen(wurzel, ctx, { id }) {
     abmelden();
     if (phase && phase.aufraeumen) phase.aufraeumen();
     live.schliessen();
+    rueckfrage.entfernen();
     document.body.dataset.modus = '';
   };
 }

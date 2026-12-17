@@ -1,5 +1,7 @@
 // Wertung: Punkte im Spiel, Geschenke nach Platzierung, Rangliste und Statistik.
 
+import { istGegangen } from './regeln.js';
+
 // Für jeden Wichtel, den man hinter sich lässt, ein Geschenk, plus eins fürs Mitmachen.
 // Bei 8 Wichteln bekommt Platz 1 also 8 Geschenke, bei 2 Wichteln nur 2. Der letzte Platz bekommt 1.
 export function geschenkeFuerPlatz(platz, anzahlWichtel) {
@@ -8,19 +10,22 @@ export function geschenkeFuerPlatz(platz, anzahlWichtel) {
 
 // Punkte je Spieler über alle Runden eines Spiels, mit Platz und Geschenken.
 // Die Punkte entscheiden nur über die Reihenfolge. Gleichstand heißt gleicher (besserer) Platz
-// und gleich viele Geschenke.
+// und gleich viele Geschenke. Wer vorzeitig gegangen ist, landet hinter allen, die bis zum Schluss
+// dabei waren, egal wie viele Punkte er hatte. So wie die Funktion rangliste in supabase/schema.sql.
 export function platzierung(spiel, ergebnisse) {
   const zeilen = spiel.spieler.map((spielerId) => ({
     spielerId,
+    gegangen: istGegangen(spiel, spielerId),
     punkte: ergebnisse
       .filter((e) => e.spielId === spiel.id && e.spielerId === spielerId)
       .reduce((summe, e) => summe + e.punkte, 0),
   }));
-  zeilen.sort((a, b) => b.punkte - a.punkte);
+  zeilen.sort((a, b) => a.gegangen - b.gegangen || b.punkte - a.punkte);
   let platz = 0;
   let vorher = null;
   zeilen.forEach((z, i) => {
-    if (z.punkte !== vorher) { platz = i + 1; vorher = z.punkte; }
+    const wert = `${z.gegangen}:${z.punkte}`;
+    if (wert !== vorher) { platz = i + 1; vorher = wert; }
     z.platz = platz;
     z.geschenke = geschenkeFuerPlatz(platz, zeilen.length);
   });

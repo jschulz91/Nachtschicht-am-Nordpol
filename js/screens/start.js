@@ -3,7 +3,7 @@
 
 import { h, wichtelBild, faktenChips } from '../ui.js';
 import { minispiel } from '../games/index.js';
-import { MAX_SPIELER } from '../regeln.js';
+import { MAX_SPIELER, imSpiel } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 
 const OFFEN_HOECHSTENS = 3 * 60 * 60 * 1000; // ältere Lobbys gelten als verwaist
@@ -52,7 +52,7 @@ export function anzeigen(wurzel, ctx) {
     if (stand === gezeigt) return;
     gezeigt = stand;
     const spielerNachId = new Map(spieler.map((s) => [s.id, s]));
-    const meine = spiele.filter((s) => s.spieler.includes(profil.id));
+    const meine = spiele.filter((s) => imSpiel(s, profil.id));
     const offen = spiele
       .filter((s) => !s.spieler.includes(profil.id))
       .sort((a, b) => b.erstelltAm - a.erstelltAm);

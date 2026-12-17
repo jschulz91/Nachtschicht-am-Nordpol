@@ -21,7 +21,9 @@ hilft meist die Suche oben im Dashboard.
 3. Falls Supabase vor „destructive operations“ warnt: bestätigen. Das betrifft nur das
    Neuanlegen der Zugriffsregeln, es werden keine Daten gelöscht.
 
-Das Skript lässt sich gefahrlos mehrmals ausführen, etwa nach einer Änderung.
+Das Skript lässt sich gefahrlos mehrmals ausführen, etwa nach einer Änderung. Ändert sich
+`schema.sql`, das Skript **vor** dem Push auf `main` erneut ausführen: Die neue Seite braucht die
+neuen Spalten und Funktionen, sonst findet sie keine Spiele mehr.
 
 ## 3. Anonyme Anmeldung einschalten
 
@@ -82,4 +84,5 @@ Die Wichtel auf den Handys bleiben erhalten und tragen sich beim nächsten Öffn
 | „Gerade melden sich sehr viele an“ | Limit aus Schritt 4 zu niedrig |
 | „Keine Verbindung zum Nordpol“ | URL oder Schlüssel in `js/config.js` prüfen. Kostenlose Projekte werden nach einer Woche ohne Nutzung pausiert: im Dashboard **Restore project** wählen. Am besten am Tag der Feier einmal das Spiel öffnen. |
 | Rangliste bleibt leer, Konsole meldet `rangliste` nicht gefunden | `schema.sql` ist veraltet: Schritt 2 wiederholen |
+| Keine Spiele mehr, Konsole meldet `verlassen_am` oder `spiel_abbrechen` nicht gefunden | ebenso: Schritt 2 wiederholen |
 | Lobby und Spielstand aktualisieren sich nur alle paar Sekunden | Realtime kommt nicht an. Das Spiel funktioniert trotzdem, es lädt zur Sicherheit regelmäßig nach. Prüfen: **Database → Publications →** `supabase_realtime` enthält die vier Tabellen. Unter **Realtime → Settings** darf „nur private Kanäle“ nicht eingeschaltet sein. |

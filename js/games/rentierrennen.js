@@ -603,7 +603,7 @@ export default {
     ? zeitText(liste.reduce((n, e) => n + ((e.details && e.details.wertung) || MAX_WERT_S * 1000), 0))
     : '–'),
 
-  einbauen(el, { startwert, startAt, runde, live, ich, spieler, fertig }) {
+  einbauen(el, { startwert, startAt, runde, live, ich, spieler, gegangen = () => null, fertig }) {
     const flaeche = leinwandEinbauen(el, { breite: B, hoehe: H, label: 'Spielfeld des Rentierrennens' });
     const { leinwand, c } = flaeche;
 
@@ -732,7 +732,9 @@ export default {
 
     // Alle mit ihrer Lage, die Besten zuerst: erst wer im Ziel ist, nach Zeit, dann nach Strecke.
     function reihenfolge() {
-      const liste = [...alle.values()].map((a) => ({ a, ...lageVon(a) }));
+      const liste = [...alle.values()]
+        .filter((a) => a.profil.id === ich.id || gegangen(a.profil.id) == null)
+        .map((a) => ({ a, ...lageVon(a) }));
       liste.sort((p, q) => {
         if (p.imZiel && q.imZiel) return p.zeit - q.zeit;
         if (p.imZiel) return -1;
