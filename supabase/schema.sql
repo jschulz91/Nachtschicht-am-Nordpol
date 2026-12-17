@@ -57,6 +57,8 @@ create table if not exists public.teilnahmen (
 -- Wer ein laufendes Spiel verlässt, bleibt eingetragen und bekommt hier die Uhrzeit. So bleiben
 -- Reihenfolge und Endstand stabil: Er landet hinter allen, die bis zum Schluss dabei sind.
 alter table public.teilnahmen add column if not exists verlassen_am bigint;
+-- Wer das Handy minimiert oder sperrt, meldet das sofort (spiel_weg). Hier steht, seit wann.
+alter table public.teilnahmen add column if not exists weg_seit bigint;
 create index if not exists teilnahmen_spieler on public.teilnahmen (spieler_id);
 create index if not exists spiele_status on public.spiele (status, erstellt_am);
 
@@ -69,6 +71,21 @@ create table if not exists public.ergebnisse (
   am bigint not null default public.serverzeit(),
   primary key (spiel_id, spieler_id, runde)
 );
+
+-- Ab wann jemand raus ist: wenn er gegangen ist, oder wenn sein Handy während einer Runde länger als
+-- 5 Sekunden weg ist. Die Zeit zählt frühestens ab dem Countdown der Runde (5 Sekunden vor dem
+-- Start) und nur, solange er für diese Runde noch kein Ergebnis hat. Null heißt: nicht raus.
+-- Dieselbe Regel steht in js/regeln.js (rausAb).
+create or replace function public.raus_ab(p_verlassen bigint, p_weg bigint, p_status text, p_start bigint, p_fertig boolean)
+returns bigint
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(p_verlassen,
+    case when p_status = 'runde' and p_weg is not null and not p_fertig
+      then greatest(p_weg, p_start - 5000) + 5000 end)
+$$;
 
 -- Rechte: Lesen dürfen alle Angemeldeten, schreiben nur das, was die Regeln unten erlauben ------
 
@@ -127,7 +144,7 @@ create policy "Eigenes Ergebnis eintragen" on public.ergebnisse
       join public.spiele s on s.id = t.spiel_id
       where t.spiel_id = ergebnisse.spiel_id
         and t.spieler_id = (select auth.uid())
-        and t.verlassen_am is null
+        and coalesce(public.raus_ab(t.verlassen_am, t.weg_seit, s.status, s.start_at, false) > public.serverzeit(), true)
         and s.runde = ergebnisse.runde
         and s.status in ('runde', 'rundenende', 'beendet')
     )
@@ -247,6 +264,80 @@ begin
 end;
 $$;
 
+-- Das Handy meldet, dass es minimiert oder gesperrt wurde (p_weg = true) oder wieder da ist (false).
+-- Antwort: 'weg', 'da' oder 'raus', wenn es während der Runde zu lange weg war (siehe raus_ab).
+create or replace function public.spiel_weg(p_spiel uuid, p_weg boolean)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ich uuid := auth.uid();
+  jetzt bigint := public.serverzeit();
+  sp public.spiele;
+  t public.teilnahmen;
+  ab bigint;
+begin
+  select * into sp from public.spiele where id = p_spiel;
+  if not found or ich is null then
+    return 'unbekannt';
+  end if;
+  select * into t from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich for update;
+  if not found then
+    return 'unbekannt';
+  end if;
+  if t.verlassen_am is not null then
+    return 'raus';
+  end if;
+  if sp.status not in ('lobby', 'runde', 'rundenende') then
+    update public.teilnahmen set weg_seit = null where spiel_id = p_spiel and spieler_id = ich and weg_seit is not null;
+    return 'da';
+  end if;
+  if p_weg then
+    update public.teilnahmen set weg_seit = jetzt where spiel_id = p_spiel and spieler_id = ich and weg_seit is null;
+    return 'weg';
+  end if;
+  ab := public.raus_ab(null, t.weg_seit, sp.status, sp.start_at,
+    exists (select 1 from public.ergebnisse e where e.spiel_id = p_spiel and e.spieler_id = ich and e.runde = sp.runde));
+  if ab is not null and ab <= jetzt then
+    update public.teilnahmen set verlassen_am = ab where spiel_id = p_spiel and spieler_id = ich;
+    return 'raus';
+  end if;
+  update public.teilnahmen set weg_seit = null where spiel_id = p_spiel and spieler_id = ich and weg_seit is not null;
+  return 'da';
+end;
+$$;
+
+-- Endet eine Runde, wird jeder, der dabei zu lange weg war, als gegangen eingetragen. So bleibt er
+-- es auch im Zwischenstand, im Endstand und in der Rangliste. Eine Sekunde Spielraum, weil die
+-- Handyuhr des Spielleiters ein wenig anders gehen kann.
+create or replace function public.weg_nach_runde()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.status = 'runde' and new.status <> 'runde' then
+    update public.teilnahmen t
+    set verlassen_am = public.raus_ab(null, t.weg_seit, 'runde', old.start_at, false)
+    where t.spiel_id = new.id and t.verlassen_am is null and t.weg_seit is not null
+      and public.raus_ab(null, t.weg_seit, 'runde', old.start_at, false) <= public.serverzeit() + 1000
+      and not exists (
+        select 1 from public.ergebnisse e
+        where e.spiel_id = new.id and e.spieler_id = t.spieler_id and e.runde = old.runde
+      );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists weg_nach_runde on public.spiele;
+create trigger weg_nach_runde
+  after update of status on public.spiele
+  for each row execute function public.weg_nach_runde();
+
 -- Schaltet ein hängendes Spiel weiter, wenn das Handy des Spielleiters ausfällt. Wer das als
 -- Erster meldet, wird neuer Spielleiter. Ob das Spiel wirklich hängt, entscheidet die Serveruhr,
 -- deshalb kann niemand damit eine laufende Runde abkürzen.
@@ -264,12 +355,24 @@ declare
   dauer bigint;
   fehlen int;
   letztes bigint;
+  frist bigint := 7000;
 begin
   select * into sp from public.spiele where id = p_spiel for update;
   if not found or ich is null or not exists (
-    select 1 from public.teilnahmen where spiel_id = p_spiel and spieler_id = ich and verlassen_am is null
+    select 1 from public.teilnahmen t where t.spiel_id = p_spiel and t.spieler_id = ich
+      and coalesce(public.raus_ab(t.verlassen_am, t.weg_seit, sp.status, sp.start_at,
+        exists (select 1 from public.ergebnisse e where e.spiel_id = p_spiel and e.spieler_id = ich and e.runde = sp.runde)) > jetzt, true)
   ) then
     return false;
+  end if;
+
+  -- Ist das Handy des Spielleiters minimiert oder raus, kann es nicht weiterschalten. Dann springt
+  -- ein anderes ohne die Wartezeit ein.
+  if exists (
+    select 1 from public.teilnahmen t where t.spiel_id = p_spiel and t.spieler_id = sp.host_id
+      and (t.weg_seit is not null or t.verlassen_am is not null)
+  ) then
+    frist := 0;
   end if;
 
   if sp.status = 'runde' then
@@ -281,8 +384,9 @@ begin
     from public.teilnahmen t
     left join public.ergebnisse e
       on e.spiel_id = t.spiel_id and e.spieler_id = t.spieler_id and e.runde = sp.runde
-    where t.spiel_id = p_spiel and t.verlassen_am is null;
-    if not (jetzt > sp.start_at + dauer + 8000 + 7000 or (fehlen = 0 and jetzt > letztes + 7000)) then
+    where t.spiel_id = p_spiel
+      and coalesce(public.raus_ab(t.verlassen_am, t.weg_seit, sp.status, sp.start_at, e.spieler_id is not null) > jetzt, true);
+    if not (jetzt > sp.start_at + dauer + 8000 + frist or (fehlen = 0 and jetzt > coalesce(letztes, 0) + frist)) then
       return false;
     end if;
     if sp.runde >= sp.runden then
@@ -293,7 +397,7 @@ begin
     return true;
   end if;
 
-  if sp.status = 'rundenende' and jetzt > sp.rundenende_at + 6000 + 7000 then
+  if sp.status = 'rundenende' and jetzt > sp.rundenende_at + 6000 + frist then
     update public.spiele
     set host_id = ich, status = 'runde', runde = sp.runde + 1,
         startwert = floor(random() * 4294967296)::bigint, start_at = jetzt + 5000, rundenende_at = null
@@ -348,12 +452,15 @@ revoke execute on function public.spiel_eroeffnen(text, int) from public, anon;
 revoke execute on function public.spiel_beitreten(uuid) from public, anon;
 revoke execute on function public.spiel_verlassen(uuid) from public, anon;
 revoke execute on function public.spiel_abbrechen(uuid) from public, anon;
+revoke execute on function public.spiel_weg(uuid, boolean) from public, anon;
+revoke execute on function public.weg_nach_runde() from public, anon, authenticated;
 revoke execute on function public.spiel_weiterschalten(uuid) from public, anon;
 revoke execute on function public.rangliste() from public, anon;
 grant execute on function public.spiel_eroeffnen(text, int) to authenticated;
 grant execute on function public.spiel_beitreten(uuid) to authenticated;
 grant execute on function public.spiel_verlassen(uuid) to authenticated;
 grant execute on function public.spiel_abbrechen(uuid) to authenticated;
+grant execute on function public.spiel_weg(uuid, boolean) to authenticated;
 grant execute on function public.spiel_weiterschalten(uuid) to authenticated;
 grant execute on function public.rangliste() to authenticated;
 grant execute on function public.serverzeit() to anon, authenticated;

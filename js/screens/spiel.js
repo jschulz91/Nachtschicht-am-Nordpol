@@ -3,11 +3,12 @@
 
 import { h, wichtelBild, faktenChips, geschenkIcon, warten } from '../ui.js';
 import { minispiel, rundenDauer } from '../games/index.js';
-import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, ZWISCHENSTAND_MS, aktive, imSpiel, istGegangen, naechsteRunde, naechsterSchritt, rundenSpieler, ueberfaellig } from '../regeln.js';
+import { MAX_SPIELER, MIN_SPIELER, NACHFRIST_MS, WEG_MS, ZWISCHENSTAND_MS, aktive, gegangenAm, imSpiel, istGegangen, istWeg, naechsteRunde, naechsterSchritt, rundenSpieler, ueberfaellig, zuLangeWeg } from '../regeln.js';
 import { jetzt as uhrJetzt } from '../uhr.js';
 import { platzierung } from '../wertung.js';
 
 const UEBERNAHME_PAUSE_MS = 3000; // Abstand zwischen zwei Versuchen, ein hängendes Spiel weiterzuschalten
+const WEG_HINWEIS = `Bleib während der Runden in der App: Wer sie länger als ${WEG_MS / 1000} Sekunden verlässt, fliegt raus.`;
 
 export function anzeigen(wurzel, ctx, { id }) {
   const { backend, profil } = ctx;
@@ -25,6 +26,7 @@ export function anzeigen(wurzel, ctx, { id }) {
   let beendet = false; // Bildschirm verlassen
   let raus = false; // selbst gegangen oder abgebrochen: kein Ergebnis mehr abgeben
   let leiste = null; // Kopfzeile im laufenden Spiel mit dem Knopf zum Verlassen
+  let meldetDa = false; // Rückmeldung „wieder da“ ist unterwegs
 
   const ich = () => profil.id;
   const istSpielleiter = () => spiel && spiel.hostId === ich();
@@ -220,7 +222,9 @@ export function anzeigen(wurzel, ctx, { id }) {
       wichtelBild(s, 48),
       h('div', { class: 'zeile-text' },
         h('span', { class: 'zeile-name' }, s.name),
-        weg ? h('span', { class: 'leise klein' }, 'hat das Spiel verlassen') : faktenChips(s.fakten),
+        weg ? h('span', { class: 'leise klein' }, zuLangeWeg(spiel, sid) ? 'war zu lange weg' : 'hat das Spiel verlassen')
+          : spiel && istWeg(spiel, sid) ? h('span', { class: 'leise klein' }, 'ist gerade nicht in der App')
+            : faktenChips(s.fakten),
       ),
       rechts,
     );
@@ -245,8 +249,12 @@ export function anzeigen(wurzel, ctx, { id }) {
     },
 
     draussen() {
+      const zuLange = zuLangeWeg(spiel, ich());
       wurzel.append(h('div', { class: 'stapel' },
-        h('h1', {}, istGegangen(spiel, ich()) ? 'Du hast dieses Spiel verlassen' : 'Du bist nicht in diesem Spiel'),
+        h('h1', {}, zuLange ? 'Du warst zu lange weg'
+          : istGegangen(spiel, ich()) ? 'Du hast dieses Spiel verlassen' : 'Du bist nicht in diesem Spiel'),
+        zuLange ? h('p', { class: 'leise' }, `Dein Handy war während der Runde länger als ${WEG_MS / 1000} Sekunden nicht im Spiel. `
+          + 'Die anderen spielen ohne dich weiter. Im Endstand landest du hinter allen, die bis zum Schluss dabei sind.') : null,
         h('button', { type: 'button', class: 'knopf knopf-gold', onclick: () => ctx.gehe('start') }, 'Zur Startseite'),
       ));
     },
@@ -260,6 +268,7 @@ export function anzeigen(wurzel, ctx, { id }) {
           h('p', { class: 'augenbraue' }, 'Lobby'),
           h('h1', {}, m().name),
           h('p', { class: 'leise' }, `${spiel.runden} ${spiel.runden === 1 ? 'Runde' : 'Runden'}. ${m().anleitung}`),
+          h('p', { class: 'leise klein' }, WEG_HINWEIS),
         ),
         h('section', { class: 'stapel' }, titel, liste),
         fehler,
@@ -307,6 +316,7 @@ export function anzeigen(wurzel, ctx, { id }) {
         h('h1', {}, m().name),
         zahl,
         h('p', { class: 'leise', style: 'max-width:340px' }, m().anleitung),
+        h('p', { class: 'leise klein', style: 'max-width:340px' }, WEG_HINWEIS),
       ));
       return {
         aktualisiere() {
@@ -328,10 +338,15 @@ export function anzeigen(wurzel, ctx, { id }) {
         ich: profil,
         spieler: rundenSpieler(spiel).map((sid) => spielerNachId.get(sid)).filter(Boolean),
         // Wann jemand gegangen ist, oder null. Liest immer den neuesten Stand.
-        gegangen: (sid) => (spiel.gegangen && spiel.gegangen[sid]) || null,
+        gegangen: (sid) => gegangenAm(spiel, sid),
         fertig: async ({ punkte, details }) => {
-          if (raus) return;
-          await backend.ergebnisEintragen({ spielId: spiel.id, spielerId: ich(), runde, punkte, details });
+          // Wer inzwischen raus ist (etwa nach dem Aufwachen eines gesperrten Handys), gibt nichts mehr ab.
+          if (raus || !imSpiel(spiel, ich())) return;
+          try {
+            await backend.ergebnisEintragen({ spielId: spiel.id, spielerId: ich(), runde, punkte, details });
+          } catch (e) {
+            console.warn('Ergebnis nicht gespeichert:', e.message);
+          }
           lade();
         },
       });
@@ -411,9 +426,47 @@ export function anzeigen(wurzel, ctx, { id }) {
     },
   };
 
+  // --- Handy minimiert ------------------------------------------------------------------------------
+  // Beim Minimieren oder Sperren meldet sich das Handy sofort ab, denn danach läuft auf ihm nichts
+  // mehr. Ist es während einer Runde länger als WEG_MS weg, wartet niemand mehr darauf, und es ist
+  // raus wie beim Verlassen (siehe rausAb in regeln.js).
+  const laeuft = () => spiel && !raus && !beendet && imSpiel(spiel, ich())
+    && ['lobby', 'runde', 'rundenende'].includes(spiel.status);
+
+  function wegMelden() {
+    if (!laeuft() || istWeg(spiel, ich())) return;
+    spiel = { ...spiel, weg: { ...spiel.weg, [ich()]: uhrJetzt() } };
+    backend.spielWeg(spiel.id, true).catch((e) => console.warn('Abmeldung nicht gesendet:', e.message));
+  }
+
+  async function daMelden() {
+    if (meldetDa || !spiel || raus || beendet || !istWeg(spiel, ich())) return;
+    if (!spiel.spieler.includes(ich()) || !['lobby', 'runde', 'rundenende'].includes(spiel.status)) return;
+    meldetDa = true;
+    try {
+      const antwort = await backend.spielWeg(spiel.id, false);
+      if (antwort === 'raus') raus = true;
+      await lade();
+    } catch (e) {
+      console.warn('Rückmeldung nicht gesendet, nächster Versuch gleich:', e.message);
+    } finally {
+      meldetDa = false;
+    }
+  }
+
+  function sichtbarkeit() {
+    if (document.visibilityState === 'hidden') wegMelden();
+    else daMelden();
+  }
+  document.addEventListener('visibilitychange', sichtbarkeit);
+  window.addEventListener('pagehide', wegMelden);
+
   const abmelden = backend.beobachten(lade, { spielId: id });
   const takt = setInterval(() => {
     if (!spiel) return;
+    // Steht man noch als „weg“ drin, obwohl die Seite sichtbar ist (etwa nach dem Neuladen
+    // oder weil die Rückmeldung nicht ankam), wird das nachgeholt.
+    if (document.visibilityState === 'visible') daMelden();
     zeige();
     ablaufSchritt();
   }, 200);
@@ -422,6 +475,8 @@ export function anzeigen(wurzel, ctx, { id }) {
   return () => {
     beendet = true;
     clearInterval(takt);
+    document.removeEventListener('visibilitychange', sichtbarkeit);
+    window.removeEventListener('pagehide', wegMelden);
     abmelden();
     if (phase && phase.aufraeumen) phase.aufraeumen();
     live.schliessen();

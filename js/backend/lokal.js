@@ -6,7 +6,7 @@
 // Supabase-Tabellen spieler, spiele, teilnahmen und ergebnisse. Dadurch überschreiben sich
 // Tabs nicht gegenseitig, wenn sie gleichzeitig schreiben.
 
-import { MAX_SPIELER, imSpiel, istGegangen, naechsterSchritt, ueberfaellig } from '../regeln.js';
+import { MAX_SPIELER, imSpiel, istGegangen, naechsterSchritt, rausAb, ueberfaellig } from '../regeln.js';
 import { rundenDauer } from '../games/index.js';
 import { rangliste, ranglistenAuszug } from '../wertung.js';
 import { jetzt } from '../uhr.js';
@@ -53,17 +53,21 @@ function alle(art) {
 }
 
 // Ein Spiel samt der Liste seiner Wichtel, der Spielleiter zuerst, dann nach Beitritt.
-function mitSpielern(spiel, teilnahmen) {
+// Dazu, wer gegangen ist, wer gerade weg ist und wer in dieser Runde schon fertig ist.
+function mitSpielern(spiel, teilnahmen, ergebnisse) {
   const eigene = teilnahmen
     .filter((t) => t.spielId === spiel.id)
     .sort((a, b) => (a.spielerId === spiel.hostId ? -1 : b.spielerId === spiel.hostId ? 1 : a.am - b.am));
   const gegangen = Object.fromEntries(eigene.filter((t) => t.verlassenAm != null).map((t) => [t.spielerId, t.verlassenAm]));
-  return { ...spiel, spieler: eigene.map((t) => t.spielerId), gegangen };
+  const weg = Object.fromEntries(eigene.filter((t) => t.wegSeit != null).map((t) => [t.spielerId, t.wegSeit]));
+  const fertig = ergebnisse.filter((e) => e.spielId === spiel.id && e.runde === spiel.runde).map((e) => e.spielerId);
+  return { ...spiel, spieler: eigene.map((t) => t.spielerId), gegangen, weg, fertig };
 }
 
 function alleSpiele() {
   const teilnahmen = alle('teilnahme');
-  return alle('spiel').map((s) => mitSpielern(s, teilnahmen));
+  const ergebnisse = alle('ergebnis');
+  return alle('spiel').map((s) => mitSpielern(s, teilnahmen, ergebnisse));
 }
 
 export const lokalesBackend = {
@@ -164,18 +168,52 @@ export const lokalesBackend = {
     geaendert();
   },
 
-  // Nur der Spielleiter ändert den Spielstand.
+  // Nur der Spielleiter ändert den Spielstand. Endet eine Runde, werden alle, die zu lange weg
+  // waren, als gegangen eingetragen (in Supabase macht das der Trigger weg_nach_runde).
   async spielAendern(spielId, aenderung) {
-    const spiel = lies(`spiel:${spielId}`);
-    if (!spiel) throw new Error('Das Spiel gibt es nicht mehr.');
-    schreibe(`spiel:${spielId}`, { ...spiel, ...aenderung });
+    const vorher = await this.spiel(spielId);
+    if (!vorher) throw new Error('Das Spiel gibt es nicht mehr.');
+    if (vorher.status === 'runde' && aenderung.status && aenderung.status !== 'runde') {
+      for (const spielerId of vorher.spieler) {
+        const ab = rausAb(vorher, spielerId);
+        const schluessel = `teilnahme:${spielId}:${spielerId}`;
+        const teilnahme = lies(schluessel);
+        if (ab != null && teilnahme && teilnahme.verlassenAm == null && ab <= jetzt() + 1000) {
+          schreibe(schluessel, { ...teilnahme, verlassenAm: ab });
+        }
+      }
+    }
+    schreibe(`spiel:${spielId}`, { ...lies(`spiel:${spielId}`), ...aenderung });
     geaendert();
     return this.spiel(spielId);
   },
 
   async spiel(spielId) {
     const spiel = lies(`spiel:${spielId}`);
-    return spiel ? mitSpielern(spiel, alle('teilnahme')) : null;
+    return spiel ? mitSpielern(spiel, alle('teilnahme'), alle('ergebnis')) : null;
+  },
+
+  // Das Handy meldet, dass es minimiert wurde (weg = true) oder wieder da ist (false).
+  // Antwort: 'weg', 'da' oder 'raus', wenn es während der Runde zu lange weg war.
+  async spielWeg(spielId, weg) {
+    const spiel = await this.spiel(spielId);
+    const schluessel = `teilnahme:${spielId}:${meineId}`;
+    const teilnahme = lies(schluessel);
+    if (!spiel || !teilnahme) return 'unbekannt';
+    if (teilnahme.verlassenAm != null) return 'raus';
+    const laufend = ['lobby', 'runde', 'rundenende'].includes(spiel.status);
+    if (weg && laufend) {
+      if (teilnahme.wegSeit == null) { schreibe(schluessel, { ...teilnahme, wegSeit: jetzt() }); geaendert(); }
+      return 'weg';
+    }
+    const ab = rausAb(spiel, meineId);
+    if (laufend && ab != null && ab <= jetzt()) {
+      schreibe(schluessel, { ...teilnahme, verlassenAm: ab });
+      geaendert();
+      return 'raus';
+    }
+    if (teilnahme.wegSeit != null) { schreibe(schluessel, { ...teilnahme, wegSeit: null }); geaendert(); }
+    return 'da';
   },
 
   async spielWeiterschalten(spielId) {
@@ -189,8 +227,8 @@ export const lokalesBackend = {
   async ergebnisEintragen({ spielId, spielerId, runde, punkte, details }) {
     const schluessel = `ergebnis:${spielId}:${spielerId}:${runde}`;
     if (lies(schluessel)) return;
-    const teilnahme = lies(`teilnahme:${spielId}:${spielerId}`);
-    if (!teilnahme || teilnahme.verlassenAm != null) throw new Error('Du spielst in diesem Spiel nicht mehr mit.');
+    const spiel = await this.spiel(spielId);
+    if (!spiel || !imSpiel(spiel, spielerId)) throw new Error('Du spielst in diesem Spiel nicht mehr mit.');
     schreibe(schluessel, { spielId, spielerId, runde, punkte, details, am: jetzt() });
     geaendert();
   },

@@ -16,6 +16,8 @@ const SEITE = 1000; // so viele Zeilen liefert Supabase höchstens auf einmal
 const TAKT_SPIEL_MS = 6000;
 const TAKT_SPIEL_GETRENNT_MS = 3000;
 const SPALTEN_SPIELER = 'id, name, fakten, seed';
+const SPALTEN_TEILNAHME = 'spieler_id, am, verlassen_am, weg_seit';
+const MIT_TEILNAHMEN = `teilnahmen(${SPALTEN_TEILNAHME}), ergebnisse(spieler_id, runde)`;
 const LAUFEND = ['lobby', 'runde', 'rundenende'];
 
 let client = null;
@@ -101,6 +103,9 @@ function spielAus(z) {
     beendetAm: zahl(z.beendet_am),
     spieler: teilnahmen.map((t) => t.spieler_id),
     gegangen: Object.fromEntries(teilnahmen.filter((t) => t.verlassen_am != null).map((t) => [t.spieler_id, zahl(t.verlassen_am)])),
+    weg: Object.fromEntries(teilnahmen.filter((t) => t.weg_seit != null).map((t) => [t.spieler_id, zahl(t.weg_seit)])),
+    // Wer in der laufenden Runde schon ein Ergebnis hat (siehe rausAb in regeln.js).
+    fertig: (z.ergebnisse || []).filter((e) => e.runde === z.runde).map((e) => e.spieler_id),
   };
 }
 
@@ -161,6 +166,12 @@ export const supabaseBackend = {
       },
       // Nach dem Spiel bald trennen: Der Gratis-Tarif erlaubt 200 Verbindungen gleichzeitig.
       realtime: { disconnectOnEmptyChannelsAfterMs: 5000 },
+      // Die Abmeldung beim Minimieren soll auch dann ankommen, wenn der Browser die Seite gleich
+      // danach anhält. Dafür ist keepalive da.
+      global: {
+        fetch: (adresse, optionen = {}) => fetch(adresse,
+          String(adresse).includes('/rpc/spiel_weg') ? { ...optionen, keepalive: true } : optionen),
+      },
     });
     const { data } = await client.auth.getSession();
     let session = data && data.session;
@@ -185,7 +196,7 @@ export const supabaseBackend = {
 
   // Offene Lobbys ab einem Zeitpunkt und die eigenen laufenden Spiele, dazu die Spielleiter.
   async offeneSpiele(seit) {
-    const mitLeiter = `*, teilnahmen(spieler_id, am, verlassen_am), leiter:spieler!host_id(${SPALTEN_SPIELER})`;
+    const mitLeiter = `*, ${MIT_TEILNAHMEN}, leiter:spieler!host_id(${SPALTEN_SPIELER})`;
     const [offen, meine] = await Promise.all([
       alleZeilen(() => client.from('spiele').select(mitLeiter).eq('status', 'lobby').gte('erstellt_am', Math.round(seit)).order('erstellt_am').order('id')),
       alleZeilen(() => client.from('teilnahmen').select(`spiele!inner(${mitLeiter})`).eq('spieler_id', meineId).in('spiele.status', LAUFEND).order('spiel_id')),
@@ -201,7 +212,7 @@ export const supabaseBackend = {
   // Alles zu einem Spiel in einer Anfrage.
   async spielStand(spielId) {
     const { data, error } = await client.from('spiele')
-      .select(`*, teilnahmen(spieler_id, am, verlassen_am, spieler(${SPALTEN_SPIELER})), ergebnisse(*)`)
+      .select(`*, teilnahmen(${SPALTEN_TEILNAHME}, spieler(${SPALTEN_SPIELER})), ergebnisse(*)`)
       .eq('id', spielId).maybeSingle();
     if (error) throw alsFehler(error);
     if (!data) return { spiel: null, spieler: [], ergebnisse: [] };
@@ -215,7 +226,7 @@ export const supabaseBackend = {
   // Die eigenen beendeten Spiele mit allen Ergebnissen, für die Statistik.
   async meineSpiele() {
     const zeilen = await alleZeilen(() => client.from('teilnahmen')
-      .select('spiele!inner(*, teilnahmen(spieler_id, am, verlassen_am), ergebnisse(*))')
+      .select(`spiele!inner(*, teilnahmen(${SPALTEN_TEILNAHME}), ergebnisse(*))`)
       .eq('spieler_id', meineId).eq('spiele.status', 'beendet').order('spiel_id'));
     return {
       spiele: zeilen.map((z) => spielAus(z.spiele)),
@@ -245,6 +256,17 @@ export const supabaseBackend = {
     await schreiben(() => client.rpc('spiel_verlassen', { p_spiel: spielId }));
   },
 
+  // Das Handy meldet, dass es minimiert wurde (weg = true) oder wieder da ist (false).
+  // Antwort: 'weg', 'da' oder 'raus', wenn es während der Runde zu lange weg war (siehe schema.sql).
+  // Die Abmeldung geht nur einmal raus: Ein minimiertes Handy kann nicht auf Wiederholungen warten.
+  async spielWeg(spielId, weg) {
+    const anfrage = () => client.rpc('spiel_weg', { p_spiel: spielId, p_weg: weg });
+    if (!weg) return schreiben(anfrage);
+    const { data, error } = await anfrage();
+    if (error) throw alsFehler(error);
+    return data;
+  },
+
   // Nur der Spielleiter: beendet das Spiel für alle, es zählt dann nicht.
   async spielAbbrechen(spielId) {
     await schreiben(() => client.rpc('spiel_abbrechen', { p_spiel: spielId }));
@@ -261,7 +283,7 @@ export const supabaseBackend = {
   },
 
   async spiel(spielId) {
-    const { data, error } = await client.from('spiele').select('*, teilnahmen(spieler_id, am, verlassen_am)').eq('id', spielId).maybeSingle();
+    const { data, error } = await client.from('spiele').select(`*, ${MIT_TEILNAHMEN}`).eq('id', spielId).maybeSingle();
     if (error) throw alsFehler(error);
     return data ? spielAus(data) : null;
   },

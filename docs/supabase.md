@@ -84,5 +84,5 @@ Die Wichtel auf den Handys bleiben erhalten und tragen sich beim nächsten Öffn
 | „Gerade melden sich sehr viele an“ | Limit aus Schritt 4 zu niedrig |
 | „Keine Verbindung zum Nordpol“ | URL oder Schlüssel in `js/config.js` prüfen. Kostenlose Projekte werden nach einer Woche ohne Nutzung pausiert: im Dashboard **Restore project** wählen. Am besten am Tag der Feier einmal das Spiel öffnen. |
 | Rangliste bleibt leer, Konsole meldet `rangliste` nicht gefunden | `schema.sql` ist veraltet: Schritt 2 wiederholen |
-| Keine Spiele mehr, Konsole meldet `verlassen_am` oder `spiel_abbrechen` nicht gefunden | ebenso: Schritt 2 wiederholen |
+| Keine Spiele mehr, Konsole meldet `verlassen_am`, `weg_seit`, `spiel_abbrechen` oder `spiel_weg` nicht gefunden | ebenso: Schritt 2 wiederholen. Hilft das nicht sofort, im SQL Editor `notify pgrst, 'reload schema';` ausführen. |
 | Lobby und Spielstand aktualisieren sich nur alle paar Sekunden | Realtime kommt nicht an. Das Spiel funktioniert trotzdem, es lädt zur Sicherheit regelmäßig nach. Prüfen: **Database → Publications →** `supabase_realtime` enthält die vier Tabellen. Unter **Realtime → Settings** darf „nur private Kanäle“ nicht eingeschaltet sein. |

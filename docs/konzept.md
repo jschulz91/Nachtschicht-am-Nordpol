@@ -59,6 +59,21 @@ Rückfrage, damit niemand beim Wischen oder Tippen aus Versehen rausfliegt.
   Zurück kann er nicht. Beim Zeichnen und Raten fällt sein Zug aus, wenn er vorher gegangen ist.
 - **Spielleiter: „Abbrechen“.** Das Spiel endet für alle und zählt nicht für die Rangliste.
 
+**Handy minimiert oder gesperrt:** Wer während einer Runde die App **länger als 5 Sekunden**
+verlässt, fliegt raus, genau wie beim Verlassen. Niemand wartet mehr auf ihn, und im Endstand
+landet er hinter allen, die bis zum Schluss dabei sind. Kommt er zurück, sieht er „Du warst zu
+lange weg“.
+
+- Beim Minimieren meldet sich das Handy sofort ab, denn danach läuft auf ihm nichts mehr. Kommt
+  die Abmeldung nicht an, wartet der Spielleiter wie bisher höchstens 8 Sekunden.
+- Die 5 Sekunden zählen erst ab dem Countdown einer Runde. Wer in der Lobby oder im Zwischenstand
+  das Handy wegsteckt, muss also zum Start der Runde zurück sein. In der Lobby und im Zwischenstand
+  steht bei ihm „ist gerade nicht in der App“.
+- Wer sein Ergebnis für die Runde schon abgegeben hat, kann das Handy wegstecken, ohne
+  rauszufliegen, etwa nach dem Ziel im Rentierrennen.
+- Ist das Handy des Spielleiters weg, übernimmt sofort ein anderes Handy das Weiterschalten.
+- In Lobby und Countdown steht ein Hinweis auf die Regel.
+
 ### Wertung und Rangliste
 
 Innerhalb eines Spiels sammelt jeder Wichtel Punkte, über alle Runden zusammengezählt. Die Punkte
