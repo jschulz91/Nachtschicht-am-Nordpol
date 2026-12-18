@@ -5,7 +5,7 @@
 
 ## Die Idee
 
-Die Kollegen spielen auf ihren Handys als Wichtel drei kurze Weihnachts-Minispiele gegeneinander
+Die Kollegen spielen auf ihren Handys als Wichtel vier kurze Weihnachts-Minispiele gegeneinander
 und sammeln dabei Geschenke für die Rangliste. Gespielt wird im Browser, installieren muss niemand
 etwas. Einen Beamer gibt es nicht, also muss alles auf dem Handy-Bildschirm funktionieren.
 
@@ -45,7 +45,7 @@ kann man die Bausteine nicht.
 ### Lobby
 
 1. Ein Wichtel eröffnet ein Spiel und ist damit der Spielleiter.
-2. Der Spielleiter wählt **eines der drei Minispiele** aus.
+2. Der Spielleiter wählt **eines der Minispiele** aus.
 3. Der Spielleiter legt die Anzahl der Runden fest: **1 bis 5**.
 4. Der Spielleiter sieht laufend, welche Wichtel schon beigetreten sind. In ein Spiel passen
    **höchstens 8 Wichtel**. Wer nicht mehr reinpasst, eröffnet einfach ein eigenes Spiel.
@@ -244,6 +244,34 @@ Alle Wichtel laufen gemeinsam in einem Rennen.
 - Wunderkugeln, Grinche und Orte kommen wie die Strecke aus dem Startwert. Alle sehen dasselbe, und
   es gehen keine zusätzlichen Nachrichten übers Netz.
 
+## Minispiel 4: Glühweinstand
+
+Am Weihnachtsmarktstand stehen drei Kessel: Apfelpunsch, Glühwein und Kakao. Jeder soll im grünen
+Bereich bleiben. Man selbst ist der Regler. Jeder spielt für sich, Live-Daten braucht es nicht.
+
+- **Bedienung:** Ein Tipp auf einen Kessel schaltet seine Heizung an oder aus. Eine Flamme zeigt, ob
+  geheizt wird.
+- **Dauer:** 45 Sekunden. Am Anfang sind die Kessel noch nicht warm genug.
+- **Die Kessel reagieren unterschiedlich**, wie typische Regelstrecken:
+
+| Kessel     | Verhalten                                              | Sollbereich | Panne                                     |
+|------------|--------------------------------------------------------|-------------|-------------------------------------------|
+| Apfelpunsch| Flink: heizt und kühlt schnell                         | 65–75 °C    | keine, er schießt nur schnell hinaus       |
+| Glühwein   | Gutmütig und gleichmäßig                               | 70–78 °C    | ab 85 °C verdampft der Alkohol            |
+| Kakao      | Träge, reagiert erst nach gut einer Sekunde, schießt über | 60–70 °C | ab 80 °C kocht die Milch über             |
+
+  Bei einer Panne ist der Kessel 3 Sekunden blockiert und bringt keine Punkte, danach ist die Heizung aus.
+- **Punkte:** Jeder Kessel im grünen Bereich bringt 10 Punkte pro Sekunde. Sind alle drei gleichzeitig
+  im grünen Bereich („Alles im Lot“), zählt es doppelt.
+- **Ereignisse:** Zwei bis vier pro Runde, jedes Mal eine andere Auswahl, für alle im Spiel gleich.
+  Eine Sekunde vorher steht oben, was kommt.
+  - Ansturm: Kalter Nachschub, ein Kessel kühlt um 15 °C ab.
+  - Windböe: 5 Sekunden kühlen alle Kessel schneller ab.
+  - Der Grinch schaltet heimlich eine Heizung ein.
+  - Sicherung raus: Eine Heizung fällt aus, bis man auf den Kessel tippt.
+  - Kinder kommen: Der Sollbereich des Kakaos sinkt um 10 °C.
+- **Statistik:** die längste Zeit, in der alle drei Kessel im Lot waren.
+
 ## Reserve: Geschenketurm
 
 Falls eines der drei Spiele nicht rechtzeitig fertig wird. Jeder spielt für sich, und alle bekommen die gleiche Sequenz.
@@ -322,6 +350,7 @@ einem festen Zufallsgenerator, sodass jedes Handy dasselbe sieht.
 | Zeichnen und Raten | Die Striche des Zeichners und die Tipps      |
 | Rentierrennen      | Der Fortschritt, wenn er vom Erwarteten abweicht |
 | Schneeballjagd     | Nichts, nur das Ergebnis am Ende             |
+| Glühweinstand      | Nichts, nur das Ergebnis am Ende             |
 
 **Worauf man achten muss**
 

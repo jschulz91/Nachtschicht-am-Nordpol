@@ -22,6 +22,7 @@ Handys. Welches läuft, steht in `js/config.js`. Eingestellt ist Supabase, mit
 | 9  | Zeichnen und Raten              | Live-Zeichnen, sechs Antworten, ein Tipp pro Zug, Runde = jeder malt einmal                              | fertig   |
 | 10 | Supabase anbinden               | SQL für Tabellen und Row Level Security, Supabase-Backend statt des lokalen                              | fertig |
 | 11 | Veröffentlichen                 | GitHub Pages einschalten, Code nach `main`                                                               | fertig, jeder Push auf `main` geht online |
+| 12 | Glühweinstand                   | Viertes Minispiel: drei Kessel im Sollbereich halten, Ereignisse aus dem Startwert, ohne Live-Daten     | fertig |
 
 Die Reihenfolge folgt dem Zeitplan im Konzept: erst die Basis, dann die Minispiele nach Aufwand.
 Der Geschenketurm bleibt Reserve, falls eines der Spiele nicht rechtzeitig fertig wird.

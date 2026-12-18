@@ -35,7 +35,7 @@ create table if not exists public.spieler (
 create table if not exists public.spiele (
   id uuid primary key default gen_random_uuid(),
   host_id uuid not null references public.spieler (id),
-  minispiel text not null check (minispiel in ('schneeballjagd', 'rentierrennen', 'zeichnen')),
+  minispiel text not null check (minispiel in ('schneeballjagd', 'rentierrennen', 'zeichnen', 'gluehwein')),
   runden int not null check (runden between 1 and 5),
   status text not null default 'lobby'
     check (status in ('lobby', 'runde', 'rundenende', 'beendet', 'abgebrochen')),
@@ -60,6 +60,10 @@ alter table public.teilnahmen add column if not exists verlassen_am bigint;
 -- Wer das Handy minimiert oder sperrt, meldet das sofort (spiel_weg). Hier steht, seit wann.
 alter table public.teilnahmen add column if not exists weg_seit bigint;
 create index if not exists teilnahmen_spieler on public.teilnahmen (spieler_id);
+-- Für bestehende Datenbanken: die erlaubten Minispiele auf den neuesten Stand bringen.
+alter table public.spiele drop constraint if exists spiele_minispiel_check;
+alter table public.spiele add constraint spiele_minispiel_check
+  check (minispiel in ('schneeballjagd', 'rentierrennen', 'zeichnen', 'gluehwein'));
 create index if not exists spiele_status on public.spiele (status, erstellt_am);
 
 create table if not exists public.ergebnisse (
@@ -376,7 +380,7 @@ begin
   end if;
 
   if sp.status = 'runde' then
-    dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000
+    dauer := case sp.minispiel when 'schneeballjagd' then 35000 when 'rentierrennen' then 60000 when 'gluehwein' then 45000
       -- Zeichnen: Jeder malt einmal, der vor dem Countdown der Runde gegangen ist, nicht mehr.
       else 28000 * (select count(*) from public.teilnahmen
                     where spiel_id = p_spiel and (verlassen_am is null or verlassen_am >= sp.start_at - 5000)) end;

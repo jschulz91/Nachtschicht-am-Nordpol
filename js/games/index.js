@@ -11,12 +11,14 @@
 import schneeballjagd from './schneeballjagd.js';
 import rentierrennen from './rentierrennen.js';
 import zeichnen from './zeichnen.js';
+import gluehwein from './gluehwein.js';
 import { rundenSpieler } from '../regeln.js';
 
 export const MINISPIELE = [
   schneeballjagd,
   rentierrennen,
   zeichnen,
+  gluehwein,
 ];
 
 export function minispiel(id) {
